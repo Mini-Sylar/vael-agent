@@ -1,0 +1,85 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  color: var(--ui-text);
+  background: var(--ui-muted);
+  -webkit-font-smoothing: antialiased;
+}
+.page {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  height: 100dvh;
+}
+.chat {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-right: 1px solid var(--ui-border);
+  background: var(--ui-surface);
+  min-height: 0;
+}
+.chat h1 {
+  margin: 0;
+  font-size: 15px;
+}
+.chat h1 span {
+  color: var(--ui-text-muted);
+  font-weight: 400;
+}
+.log {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.msg {
+  padding: 8px 10px;
+  border-radius: 10px;
+  line-height: 1.45;
+  font-size: 14px;
+}
+.msg.user {
+  align-self: flex-end;
+  background: var(--ui-muted);
+}
+.muted {
+  color: var(--ui-text-muted);
+  font-size: 13px;
+}
+.err {
+  color: var(--ui-danger);
+  font-size: 13px;
+}
+.examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.composer {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+.composer > :first-child {
+  flex: 1;
+}
+.canvas {
+  overflow: auto;
+  padding: 16px 24px;
+}
+.meta {
+  min-height: 20px;
+  font-size: 12px;
+  color: var(--ui-text-muted);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+.empty {
+  margin-top: 30vh;
+  text-align: center;
+}
+.surface {
+  max-width: 1100px;
+}

@@ -1,0 +1,100 @@
+{
+  "name": "vael-agent",
+  "version": "0.0.1",
+  "description": "An AI assistant in your Vue app replies with screens built from vael-ui and your own components.",
+  "license": "MIT",
+  "homepage": "https://github.com/Mini-Sylar/vael-agent#readme",
+  "bugs": {
+    "url": "https://github.com/Mini-Sylar/vael-agent/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mini-Sylar/vael-agent.git"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./dist/vue/index.js",
+    "./dist/vapor/index.js",
+    "./dist/vapor-server/index.js"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "vapor": {
+        "types": "./dist/vapor/root.d.ts",
+        "browser": "./dist/vapor/root.js",
+        "node": "./dist/vapor-server/root.js",
+        "workerd": "./dist/vapor-server/root.js",
+        "worker": "./dist/vapor-server/root.js",
+        "edge-light": "./dist/vapor-server/root.js",
+        "deno": "./dist/vapor-server/root.js",
+        "bun": "./dist/vapor-server/root.js",
+        "default": "./dist/vapor/root.js"
+      },
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./vapor": {
+      "types": "./dist/vapor/root.d.ts",
+      "browser": "./dist/vapor/root.js",
+      "node": "./dist/vapor-server/root.js",
+      "workerd": "./dist/vapor-server/root.js",
+      "worker": "./dist/vapor-server/root.js",
+      "edge-light": "./dist/vapor-server/root.js",
+      "deno": "./dist/vapor-server/root.js",
+      "bun": "./dist/vapor-server/root.js",
+      "default": "./dist/vapor/root.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "dev": "node scripts/gen-vapor.mjs && vite",
+    "gen": "tsx scripts/gen-catalog.ts",
+    "check": "tsx scripts/check-exports.ts && node scripts/check-render.mjs && node scripts/check-board.mjs && node scripts/check-parts.mjs",
+    "try": "node scripts/try-prompt.mjs",
+    "check:exports": "tsx scripts/check-exports.ts",
+    "typecheck": "node scripts/gen-vapor.mjs && vue-tsc --noEmit -p .",
+    "prepack": "pnpm build",
+    "format": "oxfmt",
+    "coverage": "node scripts/coverage.mjs",
+    "build": "node scripts/gen-vapor.mjs && tsdown"
+  },
+  "dependencies": {
+    "@a2ui/web_core": "0.17.0",
+    "zod": "^3.25.76"
+  },
+  "devDependencies": {
+    "@tanstack/ai": "^1.11.0",
+    "@tanstack/ai-client": "^1.4.0",
+    "@tanstack/ai-openai": "^1.2.1",
+    "@tanstack/ai-vue": "^1.3.0",
+    "@tanstack/charts": "^1.5.0",
+    "@types/node": "^26.6.11",
+    "@vitejs/plugin-vue": "^6.1.1",
+    "oxfmt": "0.81.0",
+    "playwright": "^1.65.2",
+    "publint": "^0.3.25",
+    "tsdown": "^0.23.8",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "unplugin-vue": "^8.0.1",
+    "vael-ui": "file:vendor/vael-ui-0.6.0-local.tgz",
+    "vite": "^8.4.1",
+    "vue": "3.6.0-rc.18",
+    "vue-tsc": "^3.4.0"
+  },
+  "peerDependencies": {
+    "@tanstack/charts": "^1.5.0",
+    "vael-ui": ">=0.6.0",
+    "vue": ">=3.5"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/charts": {
+      "optional": true
+    }
+  }
+}

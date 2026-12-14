@@ -1,0 +1,668 @@
+/* The A2UI basic layout parts (Row, Column, List, Text, Divider, Image), in vael-ui tokens. */
+.a2-flex {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+/* As in A2UI's spec, a Row never wraps: its children shrink instead. */
+.a2-row {
+  flex-direction: row;
+}
+/* Children take their own size; a weight shares the free space (A2UI's `weight`). */
+.a2-row > * {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+/* Squeezed (a phone, a chat panel), weighted children stack instead of shrinking to slivers. */
+@container (max-width: 400px) {
+  .a2-row:has(> .a2-weighted) {
+    flex-wrap: wrap;
+  }
+  .a2-row > .a2-weighted {
+    flex-basis: 100% !important;
+  }
+}
+.a2-column > * {
+  min-height: 0;
+}
+.a2-column {
+  flex-direction: column;
+}
+.a2-text {
+  margin: 0;
+}
+.a2-text-h1 {
+  font-size: 24px;
+}
+.a2-text-h2 {
+  font-size: 20px;
+}
+.a2-text-h3 {
+  font-size: 16px;
+}
+.a2-text-h4,
+.a2-text-h5 {
+  font-size: 14px;
+}
+.a2-text-caption {
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+.a2-divider {
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  width: 100%;
+  margin: 4px 0;
+}
+.a2-image {
+  max-width: 100%;
+  border-radius: 8px;
+}
+.a2-trigger {
+  display: contents;
+}
+.a2-failed {
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px dashed var(--ui-border);
+  border-radius: 8px;
+  font-size: 12px;
+  color: var(--ui-text-muted);
+}
+
+/* vael-agent's page shells: one frame, edges aligned, quiet hierarchy. */
+.a2-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 100%;
+}
+.a2-page-medium,
+.a2-page-narrow {
+  inline-size: 100%;
+  margin-inline: auto;
+}
+.a2-page-medium {
+  max-inline-size: 880px;
+}
+.a2-page-narrow {
+  max-inline-size: 560px;
+}
+.a2-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.a2-page-heading {
+  min-width: 0;
+}
+.a2-page-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.a2-page-description {
+  margin: 4px 0 0;
+  color: var(--ui-text-muted);
+  text-wrap: pretty;
+}
+.a2-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.a2-page-body {
+  /* Rows below stack their weighted children when this is narrow. */
+  container-type: inline-size;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 0;
+}
+/* Panes: one bordered frame split by lines, never a row of separate cards. */
+.a2-panes {
+  display: flex;
+  /* A fixed height (flex: 1 would override it in a column), so each pane scrolls on its own. */
+  flex: none;
+  /* The screen's height, so each pane scrolls on its own instead of the page growing. */
+  height: clamp(420px, calc(100dvh - 200px), 960px);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-surface, 12px);
+  overflow: hidden;
+  background: var(--ui-surface);
+}
+.a2-panes > * {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* Three or more panes: the first is a sidebar unless the model weighted it. */
+.a2-panes:has(> :nth-child(3)) > :first-child:not([style*='flex']) {
+  flex: 0 0 clamp(180px, 18%, 240px);
+}
+.a2-panes > * + * {
+  border-inline-start: 1px solid var(--ui-border);
+}
+.a2-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.a2-pane-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 12px 8px 16px;
+  border-bottom: 1px solid var(--ui-border);
+}
+.a2-pane-title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.a2-pane-actions {
+  display: flex;
+  gap: 4px;
+}
+.a2-pane-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 0;
+  padding: 8px;
+  overflow: auto;
+}
+.a2-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.a2-nav-item {
+  justify-content: space-between;
+  width: 100%;
+}
+.a2-nav-item.is-current {
+  background: var(--ui-muted);
+  font-weight: 600;
+}
+.a2-nav-count {
+  color: var(--ui-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.a2-item {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--ui-radius, 8px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.a2-item {
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+button.a2-item:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: -2px;
+}
+.a2-item.is-selected {
+  background: var(--ui-muted);
+}
+.a2-item-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+.a2-item-title,
+.a2-item-description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.a2-item.is-emphasis .a2-item-title {
+  font-weight: 600;
+}
+.a2-item-description {
+  color: var(--ui-text-muted);
+  font-size: 13px;
+}
+.a2-item-meta {
+  flex-shrink: 0;
+  align-self: flex-start;
+  padding-top: 2px;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.a2-item-leading,
+.a2-item-trailing {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+.a2-empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 160px;
+  padding: 24px;
+  text-align: center;
+}
+.a2-empty-title {
+  margin: 0;
+  font-weight: 600;
+}
+.a2-empty-description {
+  margin: 0;
+  max-width: 36ch;
+  color: var(--ui-text-muted);
+  text-wrap: pretty;
+}
+.a2-empty-actions {
+  margin-top: 12px;
+}
+.a2-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.a2-stat-label {
+  margin: 0;
+  color: var(--ui-text-muted);
+  font-size: 13px;
+}
+.a2-stat-value {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.a2-stat-delta {
+  margin: 0;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.a2-stat-delta.is-up {
+  color: var(--ui-success);
+}
+.a2-stat-delta.is-down {
+  color: var(--ui-danger);
+}
+
+.a2-text {
+  white-space: pre-line;
+}
+/* Rows and nav fill a pane edge to edge; anything else (a message, a form) gets room to breathe. */
+.a2-pane-body > :not(.a2-item, .a2-nav, .a2-empty, .a2-flex.a2-column:has(> .a2-item)) {
+  margin: 8px 12px;
+}
+/* The sliding highlight does the hover; the buttons' own hover would double it. */
+.a2-nav .a2-nav-item:hover:not(.is-current) {
+  background: transparent;
+}
+
+/* Canvas. A timeline: the axis on top, names on the left, a date filling its day. A chart (yType
+   linear): values on the left, x below. Marks wear the accent, or the categorical colours in order. */
+.a2-canvas {
+  --a2-axis-h: 28px;
+  /* The reference categorical order, stepped for each scheme (CVD-checked as adjacent pairs). */
+  --a2-series1: light-dark(#257de0, #338ced);
+  --a2-series2: light-dark(#f47230, #e76624);
+  --a2-series3: light-dark(#00b894, #00a888);
+  --a2-series4: light-dark(#f2a600, #d28e05);
+  --a2-series5: light-dark(#ee7fac, #e24d8b);
+  --a2-series6: light-dark(#008a17, #0aac23);
+  --a2-series7: light-dark(#6a4ce2, #9887ef);
+  --a2-series8: light-dark(#ec4647, #eb6263);
+  --a2-accent: var(--a2-series1);
+  --a2-rule: color-mix(in oklab, var(--ui-border) 70%, transparent);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: 'legend' 'axis' 'plot';
+  min-width: 0;
+  font-size: 12px;
+}
+.a2-canvas.has-gutter {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: 'legend legend' '. axis' 'gutter plot';
+}
+.a2-canvas.is-chart {
+  grid-template-areas: 'legend legend' 'gutter plot' '. axis';
+  /* Room for the top value's label and a column's cap label. */
+  padding-top: 8px;
+}
+.a2-canvas-legend {
+  grid-area: legend;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  color: var(--ui-text-muted);
+}
+.a2-canvas-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.a2-canvas-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.a2-canvas-gutter {
+  grid-area: gutter;
+  position: relative;
+  max-width: 160px;
+  padding-inline-end: 12px;
+}
+.a2-canvas-row-label {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  color: var(--ui-text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.a2-canvas-y-tick {
+  position: absolute;
+  right: 10px;
+  display: block;
+  transform: translateY(-50%);
+  color: var(--ui-text-muted);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+}
+/* The gutter is as wide as its longest label; ticks are absolute, so a hidden copy sizes it. */
+.a2-canvas.is-chart .a2-canvas-gutter {
+  min-width: 40px;
+}
+.a2-canvas-axis {
+  grid-area: axis;
+  position: relative;
+  height: var(--a2-axis-h);
+  border-bottom: 1px solid var(--ui-border);
+}
+.a2-canvas-axis.is-grouped {
+  height: 44px;
+}
+.a2-canvas-tick.is-group {
+  top: 4px;
+  bottom: auto;
+  color: var(--ui-text);
+  font-weight: 600;
+}
+.a2-canvas.is-chart .a2-canvas-axis {
+  height: 24px;
+  border-bottom: 0;
+}
+.a2-canvas-tick {
+  position: absolute;
+  bottom: 7px;
+  padding-inline-start: 4px;
+  color: var(--ui-text-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.a2-canvas-tick.is-center {
+  padding: 0;
+  transform: translateX(-50%);
+}
+.a2-canvas.is-chart .a2-canvas-tick {
+  top: 8px;
+  bottom: auto;
+}
+.a2-canvas-tick.is-today {
+  color: var(--a2-accent);
+  font-weight: 600;
+}
+.a2-canvas-plot {
+  grid-area: plot;
+  position: relative;
+}
+.a2-canvas-grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-inline-start: 1px solid var(--a2-rule);
+}
+.a2-canvas-hgrid {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--a2-rule);
+}
+.a2-canvas-hgrid.is-base {
+  border-top-color: var(--ui-border);
+}
+.a2-canvas-weekend {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in oklab, var(--ui-muted) 55%, transparent);
+}
+.a2-canvas-band-rule {
+  position: absolute;
+  inset-inline: 0;
+  border-top: 1px solid var(--a2-rule);
+}
+.a2-canvas-today-cell {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: color-mix(in oklab, var(--a2-accent) 9%, transparent);
+  pointer-events: none;
+}
+.a2-canvas-today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  border-inline-start: 1.5px solid var(--ui-danger);
+  pointer-events: none;
+}
+
+/* A span: the tone as a wash with a hairline ring, its title inside while it fits (as a Gantt bar). */
+.a2-bar {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  padding: 0 8px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--a2-fill, color-mix(in oklab, var(--a2-tone) 22%, var(--ui-surface)));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--a2-tone) 50%, transparent);
+  color: var(--ui-text);
+  transition: box-shadow 120ms ease;
+  touch-action: none;
+}
+/* A milestone: a small diamond in the tone, its title beside it. */
+.a2-bar.is-milestone {
+  z-index: 1;
+  padding: 0;
+  border-radius: 2px;
+  background: var(--a2-tone);
+  box-shadow: 0 0 0 2px var(--ui-surface);
+  rotate: 45deg;
+}
+/* Chart marks: solid, rounded at the data end, square on the baseline. */
+.a2-bar.is-column {
+  padding: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--a2-fill, var(--a2-tone));
+  box-shadow: none;
+}
+.a2-bar.is-amount {
+  border-radius: 0 4px 4px 0;
+  background: var(--a2-fill, var(--a2-tone));
+  box-shadow: none;
+  color: white;
+}
+.a2-bar.is-cell {
+  justify-content: center;
+  padding: 0;
+  border-radius: 4px;
+  box-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+.a2-bar[role='button'] {
+  cursor: pointer;
+}
+.a2-bar.is-span[role='button']:hover {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--a2-tone) 80%, transparent);
+}
+.a2-bar.is-column[role='button']:hover,
+.a2-bar.is-amount[role='button']:hover,
+.a2-bar.is-milestone[role='button']:hover {
+  filter: brightness(1.08);
+}
+.a2-bar.is-editable {
+  cursor: grab;
+}
+.a2-bar.is-dragging {
+  z-index: 2;
+  cursor: grabbing;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in oklab, var(--a2-tone) 70%, transparent),
+    0 6px 16px rgb(0 0 0 / 0.14);
+}
+.a2-bar:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: 2px;
+}
+.a2-bar-text {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.a2-bar-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 8px;
+  cursor: ew-resize;
+}
+.a2-bar-handle.is-start {
+  left: 0;
+}
+.a2-bar-handle.is-end {
+  right: 0;
+}
+.a2-bar-outside {
+  position: absolute;
+  max-width: 240px;
+  overflow: hidden;
+  transform: translateY(-50%);
+  color: var(--ui-text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* A value on a column's cap, in text ink. */
+.a2-bar-outside.is-column {
+  transform: translate(-50%, -100%);
+  color: var(--ui-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.a2-bar-outside.is-amount {
+  color: var(--ui-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.a2-label {
+  position: absolute;
+  color: var(--ui-text-muted);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.a2-line {
+  position: absolute;
+  height: 0;
+  border-top: 1.5px solid;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+.a2-line.is-dashed {
+  border-top-style: dashed;
+}
+.a2-series {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+.a2-series-line {
+  fill: none;
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.a2-series-area {
+  opacity: 0.1;
+}
+.a2-series-dot {
+  stroke: var(--ui-surface);
+  stroke-width: 2px;
+  paint-order: stroke;
+}
+.a2-series-hit {
+  position: absolute;
+  top: 0;
+}
+.a2-cell.is-number,
+.a2-cell.is-date {
+  font-variant-numeric: tabular-nums;
+}
+.a2-cell.is-empty {
+  color: var(--ui-text-muted);
+}
+/* A table in a Card runs to the Card's edges: one frame, not a box in a box. */
+.a2-page .ui-card-body > .ui-datatable {
+  margin-inline: -1.25rem;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+.a2-page .ui-card-body > .ui-datatable:last-child {
+  margin-block-end: -1.25rem;
+  border-end-start-radius: calc(var(--ui-radius-surface) - 1px);
+  border-end-end-radius: calc(var(--ui-radius-surface) - 1px);
+}
+/* Untitled, it starts at the Card's top edge too. */
+.a2-page .ui-card-body:first-child > .ui-datatable:first-child {
+  margin-block-start: -1.25rem;
+  border-top-width: 0;
+  border-start-start-radius: calc(var(--ui-radius-surface) - 1px);
+  border-start-end-radius: calc(var(--ui-radius-surface) - 1px);
+}
+
+/* A Chart part in an app without @tanstack/charts. */
+.a2-chart-missing {
+  margin: 0;
+  color: var(--ui-text-muted);
+  font-size: 0.875rem;
+}

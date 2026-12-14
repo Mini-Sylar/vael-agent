@@ -1,0 +1,13 @@
+[
+  "A booking board for this week: bookings grouped by status in sortable columns, each card showing the host's avatar, a package tag and the start date. Above it a toolbar with search, a host combobox and a 'New booking' split button.",
+  "Upcoming bookings in a data table with title, host, status and start date columns, pagination, and a select button to switch status. Clicking a row opens its details in a sheet with Edit and Delete buttons.",
+  "A form to add a booking: title, notes, host, space from a tree select, package as radio buttons, start and end dates, number of guests, a 'notify me' switch and a 'send a reminder' checkbox, with Save and Cancel buttons.",
+  "Sales overview with a breadcrumb at the top: animated totals for revenue, orders and average order, a progress bar toward a 500k target, a dial for the share of paid orders, and revenue by region in tabs.",
+  "A support ticket view: a stepper from new to resolved, a timeline of updates, a warning message when it's critical, a rating for customer satisfaction, and a title I can edit in place.",
+  "A settings page in an accordion: profile with an accent colour picker, notifications as switches, appearance with a font-size slider and a density knob, keyboard shortcuts shown as keys, and a collapsible advanced section.",
+  "A toolbar where Filters opens a drawer, Delete opens a confirm dialog, an info button shows a tooltip, the host's name opens a popover with their details, Export opens a menu, and a search button opens a command palette of spaces.",
+  "A phone-sized inbox of tickets in a scroll area: pull to refresh, swipe a row to reveal Close and Assign, tapping a row opens a bottom sheet with details, and a speed dial to create a ticket or booking.",
+  "A venue explorer: a menu list of sections in a sidebar, spaces as a tree in a resizable split with the selected space's bookings on the right, a cascade select to jump to a booking, and a calendar of start dates.",
+  "A welcome screen: an animated headline, chips for suggested spaces, a loader and skeletons while data loads, a dock of shortcuts at the bottom, a badge with unread tickets, and a guided tour of the main areas.",
+  "The upcoming bookings table again, but in a compact dark style with square corners and a green accent."
+]

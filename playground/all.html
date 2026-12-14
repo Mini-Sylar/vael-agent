@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>vael-agent · every component</title>
+    <style>
+      .case {
+        padding: 12px;
+        border-bottom: 1px solid #eee;
+      }
+      .case::before {
+        content: attr(data-name);
+        display: block;
+        font: 12px monospace;
+        color: #888;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="./all.ts"></script>
+  </body>
+</html>
