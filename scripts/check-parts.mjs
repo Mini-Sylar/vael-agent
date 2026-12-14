@@ -1,5 +1,6 @@
 // Hand-written screens built from vael-agent's parts (no model): a Gantt whose bars drag and save,
 // a settings Switch that saves at once, and a three-pane inbox where clicking a row opens it. Needs `pnpm dev`. SHOTS=dir saves screenshots.
+import { pathToFileURL } from 'node:url'
 import { chromium } from 'playwright'
 
 export const gantt = {
@@ -160,7 +161,7 @@ export const inbox = {
   ],
 }
 
-if (import.meta.url !== `file://${process.argv[1]}`) {
+if (import.meta.url !== pathToFileURL(process.argv[1]).href) {
   // Imported for its calls only.
 } else {
   const browser = await chromium.launch()

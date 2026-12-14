@@ -15,6 +15,9 @@
     "dist"
   ],
   "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
   "sideEffects": [
     "**/*.css",
     "./dist/vue/index.js",

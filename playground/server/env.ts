@@ -1,5 +1,6 @@
 // Model settings. `.env.local` (git-ignored) names the file holding OPENAI_API_KEY; read on the server, never sent to the page.
 import { existsSync, readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
 
 const read = (file: string, key: string) =>
   existsSync(file)
@@ -8,7 +9,7 @@ const read = (file: string, key: string) =>
         ?.trim()
         .replace(/^["']|["']$/g, '')
     : undefined
-const LOCAL = new URL('../../.env.local', import.meta.url).pathname
+const LOCAL = fileURLToPath(new URL('../../.env.local', import.meta.url))
 
 /** A setting from the environment, `.env.local`, or the key file `.env.local` points at. */
 export function setting(key: string): string | undefined {

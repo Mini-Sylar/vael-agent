@@ -4,6 +4,7 @@ import ts from 'typescript'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { createRequire } from 'node:module'
+import { fileURLToPath } from 'node:url'
 import { COVERAGE } from './vael-coverage'
 import { PART_COMPONENTS } from '../src/parts/schema'
 
@@ -22,7 +23,7 @@ function valueExports(file: string) {
       const t = s.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(s) : s
       return !!(t.flags & ts.SymbolFlags.Value)
     })
-    .map((s) => (s.name === 'default' ? `default (${file.split('/dist/')[1]})` : s.name))
+    .map((s) => (s.name === 'default' ? `default (${file.split(/[\\/]dist[\\/]/)[1]})` : s.name))
 }
 
 const exported = new Map<string, string>()
@@ -51,7 +52,7 @@ const walk = (dir: string) => {
       for (const w of readFileSync(p, 'utf8').match(/\w+/g) ?? []) words.add(w)
   }
 }
-walk(new URL('../src', import.meta.url).pathname)
+walk(fileURLToPath(new URL('../src', import.meta.url)))
 
 const problems: string[] = []
 for (const [name, entry] of exported) {

@@ -2,9 +2,10 @@
 // Vapor build. The logic stays in src/render, one copy for both. Runs before dev, typecheck and pack.
 import { cpSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
-const from = new URL('../src/vue', import.meta.url).pathname
-const to = new URL('../src/vapor', import.meta.url).pathname
+const from = fileURLToPath(new URL('../src/vue', import.meta.url))
+const to = fileURLToPath(new URL('../src/vapor', import.meta.url))
 rmSync(to, { recursive: true, force: true })
 cpSync(from, to, { recursive: true })
 
