@@ -65,7 +65,7 @@
   },
   "dependencies": {
     "@a2ui/web_core": "0.17.0",
-    "zod": "^3.25.76"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@tanstack/ai": "^1.11.0",
