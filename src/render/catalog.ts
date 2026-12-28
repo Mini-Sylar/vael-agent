@@ -1,22 +1,8 @@
 // For each catalog name, the Vue component that draws it and which props fill which slots. Nothing here knows a vael-ui component by name.
 import type { Component } from 'vue'
-import doc from '../generated/vael-catalog.page.json'
-import { buildCatalog } from '../catalog-build'
-import { appComponents, withAppComponents } from '../app'
-
-type Entry = {
-  properties: Record<
-    string,
-    {
-      $ref?: string
-      'x-opens'?: boolean
-      'x-group'?: string
-      'x-date'?: boolean
-      'x-change'?: string
-    }
-  >
-}
-const all = doc.components as Record<string, Entry>
+import vaelUi from '../generated/vael-catalog.page.json'
+import { appComponents } from '../app'
+import { shapeOf, type Shape } from './shape'
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
 
@@ -30,14 +16,6 @@ export interface Registry {
   slots: Record<string, Record<string, SlotSpec>>
   /** Components whose `text` prop fills the default slot. */
   textSlot: Set<string>
-  /** Components with a page-wired `trigger` that opens them. */
-  opens: Set<string>
-  /** Date props: ISO strings in the data model, Dates on the component. */
-  dates: Record<string, Set<string>>
-  /** Props that name a group of lists, and the composable that makes its handle. */
-  groups: Record<string, { prop: string; composable: string }>
-  /** The v-model prop whose update runs `onChange` (components with no change event of their own). */
-  changes: Record<string, string>
 }
 
 const slotName = (prop: string) =>
@@ -48,40 +26,41 @@ export const registry: Registry = {
   components: {},
   slots: {},
   textSlot: new Set(),
-  opens: new Set(),
-  dates: {},
-  groups: {},
-  changes: {},
 }
-/** Reads each entry's slots, dates, triggers and groups into the registry. */
-function addEntries(entries: Record<string, Entry>) {
-  for (const [name, entry] of Object.entries(entries)) {
-    const slots: Record<string, SlotSpec> = {}
-    for (const [prop, s] of Object.entries(entry.properties))
-      if (/\/Child(List)?$/.test(s.$ref ?? '') && !s['x-opens'])
-        slots[prop] = { slot: slotName(prop), perItem: prop.endsWith('Template') }
-    if (entry.properties.trigger?.['x-opens']) registry.opens.add(name)
-    const change = entry.properties.onChange?.['x-change']
-    if (change) registry.changes[name] = change
-    for (const [prop, s] of Object.entries(entry.properties))
-      if (s['x-group']) registry.groups[name] = { prop, composable: s['x-group'] }
-    registry.slots[name] = slots
-    const dates = Object.keys(entry.properties).filter((k) => entry.properties[k]!['x-date'])
-    if (dates.length) registry.dates[name] = new Set(dates)
-    if (slots.children && entry.properties.text) registry.textSlot.add(name)
-  }
-}
-addEntries(all)
 
-let built: { version: number; catalog: ReturnType<typeof buildCatalog> } | null = null
-/** The page's catalog: the same shapes as the server's, without the prose, plus the app's components. */
-export function pageCatalog() {
-  const { version, entries } = appComponents()
-  if (built?.version !== version) {
-    addEntries(entries as unknown as Record<string, Entry>)
-    built = { version, catalog: buildCatalog(withAppComponents(doc)) }
+// A2UI's layout parts, which aren't in the generated catalog.
+const BOX = ['justify', 'align', 'weight']
+const LAYOUT: Record<string, Shape> = {
+  Row: { value: BOX, children: ['children'] },
+  Column: { value: BOX, children: ['children'] },
+  List: { value: [...BOX, 'direction'], children: ['children'] },
+  Text: { value: ['text', 'variant', 'weight'] },
+  Divider: { value: ['axis', 'weight'] },
+  Image: { value: ['url', 'description', 'fit', 'variant', 'weight'] },
+}
+const known: Record<string, Shape> = {}
+function add(entries: Record<string, Shape>) {
+  Object.assign(known, entries)
+  for (const [name, shape] of Object.entries(entries)) {
+    const slots: Record<string, SlotSpec> = (registry.slots[name] = {})
+    for (const prop of [...(shape.child ?? []), ...(shape.children ?? [])])
+      if (!(shape.opens && prop === 'trigger'))
+        slots[prop] = { slot: slotName(prop), perItem: prop.endsWith('Template') }
+    if (slots.children && shape.value.includes('text')) registry.textSlot.add(name)
   }
-  return built.catalog
+}
+add(LAYOUT)
+add(vaelUi as Record<string, Shape>)
+
+let version = 0
+/** Every component a screen can use, by name: vael-ui's, vael-agent's and the app's. */
+export function shapes(): Readonly<Record<string, Shape>> {
+  const app = appComponents()
+  if (app.version !== version) {
+    version = app.version
+    add(Object.fromEntries(Object.entries(app.entries).map(([k, e]) => [k, shapeOf(e)])))
+  }
+  return known
 }
 
 /** The app's Vue components for its catalog entries (see defineComponents). */
@@ -94,9 +73,6 @@ export function useAppComponents(components: Record<string, Component>) {
       )
   Object.assign(registry.components, components)
 }
-
-for (const name of ['Row', 'Column', 'List', 'Text', 'Divider', 'Image'])
-  registry.slots[name] = { children: { slot: 'default', perItem: false } }
 
 // vael-ui's composables the screens call by name (useSortableGroup), from the build in use.
 export let library: Record<string, unknown> = {}

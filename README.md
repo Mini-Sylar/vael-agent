@@ -78,7 +78,7 @@ async function save(name: string, values: Record<string, any>) {
 
 `AgentScreen` parses the arguments while they stream, filters and groups your rows for each part of the screen, and reloads them after an action. A misspelled source or action name fails your typecheck.
 
-Importing vael-agent costs almost nothing, and your server can import the same file: the renderer and the A2UI library (about 140 KB gzipped) download the first time a screen appears, and each vael-ui component when a screen first uses it.
+Importing vael-agent costs almost nothing, and your server can import the same file: the renderer (about 27 KB gzipped) downloads the first time a screen appears, and each vael-ui component when a screen first uses it.
 
 In a Vapor app, import from `vael-agent/vapor`. With the `vapor` resolve condition, as in vael-ui's Vapor setup, `vael-agent` picks the Vapor build on its own.
 

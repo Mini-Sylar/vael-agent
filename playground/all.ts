@@ -2,13 +2,12 @@
 // window.__report lists, per component, errors, warnings and whether anything drew.
 import { createApp, h } from 'vue'
 import 'vael-ui/style.css'
-import { MessageProcessor } from '@a2ui/web_core/v1_0'
 import { catalogDocument } from '../src/catalog'
-import { CATALOG_ID, VERSION } from '../src/ids'
 import '../src/vue'
 import A2uiNode from '../src/vue/A2uiNode.vue'
 import { onRenderError } from '../src/render/useNode'
-import { pageCatalog, preload } from '../src/render/catalog'
+import { preload } from '../src/render/catalog'
+import { Surface } from '../src/render/surface'
 
 type Schema = { $ref?: string; enum?: string[]; type?: string; anyOf?: unknown[] }
 const ROWS = [1, 2, 3].map((i) => ({
@@ -65,30 +64,20 @@ function run(key: string, name: string, parent?: { name: string; slot: string })
         { id: 'part', component: name, ...props },
       ]
     : [{ id: 'root', component: name, ...props }]
-  const processor = new MessageProcessor([pageCatalog() as never], () => {})
-  const id = `s-${key}`
-  const errs = processor.processMessagesWithErrors([
-    { version: VERSION, createSurface: { surfaceId: id, catalogId: CATALOG_ID } },
-    { version: VERSION, updateDataModel: { surfaceId: id, path: '/rows', value: ROWS } },
-    {
-      version: VERSION,
-      updateComponents: {
-        surfaceId: id,
-        components: [
-          ...tree,
-          { id: 'child', component: 'Text', text: 'Child' },
-          { id: 'cell', component: 'Text', text: { '@path': 'label' } },
-        ],
-      },
-    },
-  ] as never) as { error?: { message?: string } }[]
-  r.errors.push(...errs.map((e) => `validation: ${e.error?.message ?? JSON.stringify(e)}`))
+  const surface = new Surface(`s-${key}`, () => {})
+  surface.data.set('/rows', ROWS)
+  for (const c of [
+    ...tree,
+    { id: 'child', component: 'Text', text: 'Child' },
+    { id: 'cell', component: 'Text', text: { '@path': 'label' } },
+  ])
+    if (!surface.put(c)) r.errors.push(`${c.id} (${c.component}) was not accepted`)
   const box = document.createElement('div')
   box.className = 'case'
   box.dataset.name = key
   root.append(box)
   const app = createApp({
-    render: () => h(A2uiNode, { surface: processor.getSurface(id)!, id: 'root' }),
+    render: () => h(A2uiNode, { surface, id: 'root' }),
   })
   app.config.errorHandler = (e) =>
     void r.errors.push(String((e as Error)?.message ?? e).slice(0, 200))

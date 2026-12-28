@@ -28,6 +28,15 @@
 .a2-column {
   flex-direction: column;
 }
+/* Fields fill a column; a button, a tag or a choice keeps its own width unless the model aligned them. */
+.a2-column:not([style*='align-items'])
+  > :is(.ui-button, .ui-button-group, .ui-split-button, .ui-tag, .ui-chip, .ui-select-button) {
+  align-self: flex-start;
+}
+/* A ghost button starting a column: its label lines up with the text under it. */
+.a2-column:not([style*='align-items']) > .ui-button--ghost {
+  margin-inline-start: calc(-1 * var(--ui-btn-px, 0px));
+}
 .a2-text {
   margin: 0;
 }
@@ -148,6 +157,20 @@
 .a2-panes > * + * {
   border-inline-start: 1px solid var(--ui-border);
 }
+/* Narrow: one pane at a time, its neighbours in view at the edges so it's clear they are there. */
+@container (max-width: 640px) {
+  .a2-panes {
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .a2-panes > *,
+  .a2-panes:has(> :nth-child(3)) > :first-child:not([style*='flex']) {
+    flex: 0 0 90% !important;
+    scroll-snap-align: center;
+  }
+}
 .a2-pane {
   display: flex;
   flex-direction: column;
@@ -249,6 +272,11 @@ button.a2-item:focus-visible {
   color: var(--ui-text-muted);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
+}
+/* Beside a tag or a button, the time shares its line. */
+.a2-item-meta:has(+ .a2-item-trailing) {
+  align-self: center;
+  padding-top: 0;
 }
 .a2-item-leading,
 .a2-item-trailing {
@@ -375,7 +403,8 @@ button.a2-item:focus-visible {
 .a2-canvas-gutter {
   grid-area: gutter;
   position: relative;
-  max-width: 160px;
+  /* On a phone the names leave most of the room to the plot. */
+  max-width: min(160px, 30cqi);
   padding-inline-end: 12px;
 }
 .a2-canvas-row-label {
@@ -491,7 +520,6 @@ button.a2-item:focus-visible {
   display: flex;
   align-items: center;
   box-sizing: border-box;
-  padding: 0 8px;
   overflow: hidden;
   border-radius: 6px;
   background: var(--a2-fill, color-mix(in oklab, var(--a2-tone) 22%, var(--ui-surface)));
@@ -499,6 +527,10 @@ button.a2-item:focus-visible {
   color: var(--ui-text);
   transition: box-shadow 120ms ease;
   touch-action: none;
+}
+/* Only a bar with its title inside is padded, or a short span would draw wider than it lasts. */
+.a2-bar:has(> .a2-bar-text) {
+  padding-inline: 8px;
 }
 /* A milestone: a small diamond in the tone, its title beside it. */
 .a2-bar.is-milestone {
@@ -658,6 +690,45 @@ button.a2-item:focus-visible {
   border-top-width: 0;
   border-start-start-radius: calc(var(--ui-radius-surface) - 1px);
   border-start-end-radius: calc(var(--ui-radius-surface) - 1px);
+}
+
+/* Its first and last columns line up with the Card's title and edge. */
+.a2-page .ui-card-body > .ui-datatable .ui-datatable-td:first-child,
+.a2-page
+  .ui-card-body
+  > .ui-datatable
+  .ui-datatable-th:first-child
+  .ui-datatable-th-inner
+  > :is(.ui-datatable-th-label, .ui-datatable-sort-button) {
+  padding-inline-start: 1.25rem;
+}
+.a2-page .ui-card-body > .ui-datatable .ui-datatable-td:last-child,
+.a2-page
+  .ui-card-body
+  > .ui-datatable
+  .ui-datatable-th:last-child
+  .ui-datatable-th-inner
+  > :is(.ui-datatable-th-label, .ui-datatable-sort-button) {
+  padding-inline-end: 1.25rem;
+}
+.a2-number {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.a2-number .ui-datatable-sort-button {
+  justify-content: flex-end;
+  text-align: end;
+}
+@media (hover: hover) {
+  .ui-card-body > button.a2-item:hover {
+    background: var(--ui-muted);
+  }
+}
+/* Rows in a Card: their text lines up with its title, their highlight reaches a little past it. */
+.ui-card-body > .a2-item,
+.ui-card-body > .a2-column:has(> .a2-item) {
+  width: calc(100% + 20px);
+  margin-inline: -10px;
 }
 
 /* A Chart part in an app without @tanstack/charts. */

@@ -4,6 +4,8 @@ import type { Scales } from './canvas'
 
 /** Each A2uiNode's data path, so a mark in a template knows which item (row) it draws. */
 export const BASE_PATH: InjectionKey<() => string> = Symbol('a2-base-path')
+/** Set where a parent already slides one highlight between the rows. */
+export const ROW_HOVER: InjectionKey<boolean> = Symbol('a2-row-hover')
 /** The Canvas's scales; marks give data values and read pixels here. */
 export const SCALES: InjectionKey<Readonly<Ref<Scales>>> = Symbol('a2-canvas')
 /** Where marks tell the Canvas their extent, for lanes and the row count. */

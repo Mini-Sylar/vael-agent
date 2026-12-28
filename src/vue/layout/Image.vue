@@ -3,10 +3,10 @@
     :src="url"
     :class="['a2-image', variant && `a2-image-${variant}`]"
     :style="{ objectFit: fit as any }"
-    alt=""
+    :alt="description ?? ''"
   />
 </template>
 
 <script setup lang="ts">
-defineProps<{ url?: string; fit?: string; variant?: string }>()
+defineProps<{ url?: string; description?: string; fit?: string; variant?: string }>()
 </script>

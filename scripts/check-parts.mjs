@@ -202,17 +202,14 @@ if (import.meta.url !== `file://${process.argv[1]}`) {
   const weekly = page.getByRole('switch', { name: 'Weekly summary' })
   await weekly.waitFor({ timeout: 5000 })
   await page.waitForTimeout(300)
-  const was = await page.evaluate(() =>
-    window.__screen.surface.value?.dataModel.get('/prefs/0/weekly'),
-  )
+  const was = await page.evaluate(() => window.__screen.surface.value?.data.get('/prefs/0/weekly'))
   await weekly.click()
   await page.waitForTimeout(600)
   results.setting = bodies.some(
     (b) => b.includes('setNotifications') && b.includes(`"weekly":${!was}`),
   )
   results.settingModel =
-    (await page.evaluate(() => window.__screen.surface.value?.dataModel.get('/prefs/0/weekly'))) ===
-    !was
+    (await page.evaluate(() => window.__screen.surface.value?.data.get('/prefs/0/weekly'))) === !was
   // Put it back, so the next run starts the same.
   await weekly.click()
   await page.waitForTimeout(600)
@@ -222,7 +219,7 @@ if (import.meta.url !== `file://${process.argv[1]}`) {
     ...inbox,
     data: undefined,
   })
-  await page.evaluate(() => window.__screen.surface.value?.dataModel.set('/view/mailbox', 'inbox'))
+  await page.evaluate(() => window.__screen.surface.value?.data.set('/view/mailbox', 'inbox'))
   await page.waitForSelector('.a2-item', { timeout: 5000 }).catch(() => {})
   await page.waitForTimeout(600)
   results.rows = await page.locator('.a2-item').count()

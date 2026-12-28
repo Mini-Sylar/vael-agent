@@ -379,7 +379,14 @@ function axisTicks(
   // Days show their number alone (the month on the first and on each 1st), so 28 px is enough.
   const fits = (n: number) => width / n >= 56
   const unit =
-    width / count >= 28 ? 'day' : fits(count / 7) ? 'week' : fits(count / 30) ? 'month' : 'year'
+    width / count >= 28
+      ? 'day'
+      : // A month or two in little room: every second or third week still says more than one month.
+        fits(count / 7) || count < 90
+        ? 'week'
+        : fits(count / 30)
+          ? 'month'
+          : 'year'
   if (unit === 'day' && cell >= 12)
     for (let t = a; t < b; t += DAY) {
       const wd = new Date(t).getUTCDay()
@@ -439,13 +446,15 @@ function axisTicks(
   return { ticks: out, weekends }
 }
 
-const TONES = new Set(['primary', 'success', 'warning', 'danger', 'info'])
+const TONES = new Set(['success', 'warning', 'danger', 'info'])
 /** A tone's colour. Marks default to the Canvas's accent: the brand, or blue when the brand is grey. */
 export const toneVar = (tone?: string) =>
   tone === 'neutral'
     ? 'var(--ui-text-muted)'
-    : TONES.has(tone ?? '')
-      ? `var(--ui-${tone})`
-      : /^series[1-8]$/.test(tone ?? '')
-        ? `var(--a2-${tone})`
-        : 'var(--a2-accent)'
+    : tone === 'primary'
+      ? 'var(--a2-accent)'
+      : TONES.has(tone ?? '')
+        ? `var(--ui-${tone})`
+        : /^series[1-8]$/.test(tone ?? '')
+          ? `var(--a2-${tone})`
+          : 'var(--a2-accent)'

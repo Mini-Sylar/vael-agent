@@ -2,6 +2,7 @@
 import { MessageProcessor } from '@a2ui/web_core/v1_0'
 import { fullCatalog } from './catalog'
 import { tasteErrors } from './taste'
+import { parseTemplate } from './render/functions'
 import { CATALOG_ID, VERSION, tidyComponent, type RenderInput } from './ids'
 
 /** A2UI 0.9 bindings and calls, which 1.0 reads as plain data: the screen would show an object. */
@@ -16,6 +17,25 @@ function oldSyntax(v: unknown, at: string): string[] {
   if ('returnType' in o && ('@call' in o || 'call' in o))
     out.push(`${at}: drop "returnType"; a call doesn't carry it.`)
   for (const [k, x] of Object.entries(o)) out.push(...oldSyntax(x, `${at}.${k}`))
+  return out
+}
+
+/** Calls to functions the page doesn't have, and text templates it can't read: both would draw nothing. */
+function badCalls(v: unknown, at: string, known: (name: string) => boolean): string[] {
+  if (Array.isArray(v)) return v.flatMap((x, i) => badCalls(x, `${at}[${i}]`, known))
+  if (!v || typeof v !== 'object') return []
+  const o = v as Record<string, unknown>
+  const out: string[] = []
+  const name = o['@call']
+  if (typeof name === 'string' && !known(name)) out.push(`${at}: there is no function "${name}".`)
+  const text = (o.args as { value?: unknown } | undefined)?.value
+  if (name === 'formatString' && typeof text === 'string')
+    try {
+      out.push(...badCalls(parseTemplate(text), at, known))
+    } catch (e) {
+      out.push(`${at}: ${(e as Error).message}.`)
+    }
+  for (const [k, x] of Object.entries(o)) out.push(...badCalls(x, `${at}.${k}`, known))
   return out
 }
 
@@ -63,7 +83,11 @@ export function validateRender(
           `"${c.id}".${k}: a template is one object, {"componentId": "row", "path": "/items"}, not a list.`,
         )
     for (const [k, v] of Object.entries(c))
-      if (k !== 'id' && k !== 'component') errors.push(...oldSyntax(v, `"${c.id}".${k}`))
+      if (k !== 'id' && k !== 'component')
+        errors.push(
+          ...oldSyntax(v, `"${c.id}".${k}`),
+          ...badCalls(v, `"${c.id}".${k}`, (n) => n === '@index' || catalog.functions.has(n)),
+        )
   }
   for (const q of Array.isArray(input?.queries) ? input.queries : [])
     errors.push(...oldSyntax(q?.where, `query "${q?.path}" where`))
@@ -111,12 +135,36 @@ export function validateRender(
   const surface = processor.getSurface('check')
   // Every child id must exist in the call; one refused above already has its own error.
   const ids = new Set(list.map((c) => c?.id))
+  // A template over the item's own data (a thread of replies) may repeat itself: the data ends it.
+  const always = (id: string) => {
+    const nested = new Set(
+      Object.values(byId.get(id) ?? {}).map((v) => {
+        const t = v as { componentId?: string; path?: string } | null
+        return t?.componentId && !String(t.path).startsWith('/') ? t.componentId : null
+      }),
+    )
+    return surface!.componentsModel.has(id)
+      ? surface!.componentsModel.getChildIds(id).filter((k) => !nested.has(k))
+      : []
+  }
+  const insideItself = (id: string) => {
+    const seen = new Set<string>()
+    const next = [...always(id)]
+    for (let at; (at = next.pop()) !== undefined;) {
+      if (at === id) return true
+      if (seen.has(at)) continue
+      seen.add(at)
+      next.push(...always(at))
+    }
+    return false
+  }
   for (const c of list) {
     const id = typeof c?.id === 'string' ? c.id : null
     if (!id || refused.has(id) || !surface?.componentsModel.has(id)) continue
     for (const child of surface.componentsModel.getChildIds(id))
       if (!ids.has(child))
         errors.push(`"${id}" lists child "${child}", which no component has as its id.`)
+    if (insideItself(id)) errors.push(`"${id}" contains itself, so it is never shown.`)
   }
   // Everything must hang from root; a component nothing lists is never drawn.
   // Only once nothing is refused: a refused parent's children would all look orphaned.

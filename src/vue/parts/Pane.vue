@@ -16,6 +16,11 @@
 </template>
 
 <script setup lang="ts">
+import { provide } from 'vue'
 import { vHoverIndicator, vScrollMask } from 'vael-ui'
+import { ROW_HOVER } from '../../render/keys'
+
 defineProps<{ title?: string }>()
+// Lists inside leave the highlight to this pane.
+provide(ROW_HOVER, true)
 </script>

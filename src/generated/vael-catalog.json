@@ -19,9 +19,9 @@
         "variant": {
           "type": "string",
           "enum": [
+            "text",
             "primary",
             "link",
-            "text",
             "secondary",
             "outline",
             "ghost",
@@ -40,7 +40,7 @@
         },
         "icon": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "Renders a square icon-only button; pair it with an `aria-label`."
+          "description": "Renders a square icon-only button; pair it with an `aria-label`. Its hit area grows to 2.5rem; where that would cover another control, such as a chip's title beside its ×, hide it with `:ui=\"{ inner: 'after:hidden' }\"`."
         },
         "pill": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -53,9 +53,9 @@
         "type": {
           "type": "string",
           "enum": [
-            "button",
             "submit",
-            "reset"
+            "reset",
+            "button"
           ],
           "description": "Native `type` attribute; applied only when `as` is `'button'`."
         },
@@ -205,9 +205,9 @@
         "variant": {
           "type": "string",
           "enum": [
+            "text",
             "primary",
             "link",
-            "text",
             "secondary",
             "outline",
             "ghost",
@@ -250,8 +250,8 @@
           "type": "string",
           "enum": [
             "start",
-            "end",
-            "center"
+            "center",
+            "end"
           ],
           "description": "How the panel aligns against the trigger along that side."
         },
@@ -281,7 +281,7 @@
         },
         "onSelect": {
           "$ref": "common_types.json#/$defs/Action",
-          "description": "Fires when a dropdown item is chosen. Its value is at /event while the action runs."
+          "description": "Fires when a dropdown item is chosen; `details.trigger` is the dropdown's button. Its value is at /event while the action runs."
         },
         "onClick": {
           "$ref": "common_types.json#/$defs/Action",
@@ -318,6 +318,10 @@
         "labelTemplate": {
           "$ref": "common_types.json#/$defs/Child",
           "description": "Override a row's text only; its icon and shortcut stay. Forwarded to Menu's own `#label`. Relative paths inside read the item it draws."
+        },
+        "groupLabel": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "A group's label content. Forwarded to Menu's own `#group-label`."
         },
         "footer": {
           "$ref": "common_types.json#/$defs/ChildList",
@@ -380,9 +384,9 @@
         "variant": {
           "type": "string",
           "enum": [
-            "circle",
+            "text",
             "rect",
-            "text"
+            "circle"
           ],
           "description": "`'text'`: a `1em`-tall rounded line. `'circle'`: round, with `aspect-ratio: 1`. `'rect'`: `--ui-radius` corners; content or `ui.root` sets its size."
         },
@@ -461,7 +465,7 @@
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
-          "description": "Overrides `count` entirely; anything you render here wins."
+          "description": "Overrides `count` entirely; anything you render here wins. `display` is the count as shown, capped at `max` (`99+`)."
         },
         "text": {
           "$ref": "common_types.json#/$defs/DynamicString",
@@ -937,11 +941,11 @@
         "variant": {
           "type": "string",
           "enum": [
+            "default",
             "success",
             "warning",
             "info",
-            "error",
-            "default"
+            "error"
           ],
           "description": "Color variant; sets the icon and border."
         },
@@ -987,7 +991,7 @@
         },
         "icon": {
           "$ref": "common_types.json#/$defs/ChildList",
-          "description": "Replaces the default StatusIcon."
+          "description": "Replaces the default status icon."
         },
         "actions": {
           "$ref": "common_types.json#/$defs/ChildList",
@@ -1156,6 +1160,20 @@
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Input value. Supports the `.trim` and `.lazy` modifiers. Two-way: bind to a data path."
         },
+        "inputmode": {
+          "type": "string",
+          "enum": [
+            "search",
+            "none",
+            "text",
+            "tel",
+            "url",
+            "email",
+            "numeric",
+            "decimal"
+          ],
+          "description": "Hints at the type of data that might be entered by the user while editing the element or its contents"
+        },
         "weight": {
           "type": "number",
           "description": "Share of the free space in a Row or Column."
@@ -1242,6 +1260,20 @@
         "modelValue": {
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Textarea value. Supports the `.trim` and `.lazy` modifiers. Two-way: bind to a data path."
+        },
+        "inputmode": {
+          "type": "string",
+          "enum": [
+            "search",
+            "none",
+            "text",
+            "tel",
+            "url",
+            "email",
+            "numeric",
+            "decimal"
+          ],
+          "description": "Hints at the type of data that might be entered by the user while editing the element or its contents"
         },
         "weight": {
           "type": "number",
@@ -1395,6 +1427,20 @@
           "$ref": "common_types.json#/$defs/DynamicNumber",
           "description": "Numeric value; `null` when the field is empty. Two-way: bind to a data path."
         },
+        "inputmode": {
+          "type": "string",
+          "enum": [
+            "search",
+            "none",
+            "text",
+            "tel",
+            "url",
+            "email",
+            "numeric",
+            "decimal"
+          ],
+          "description": "Hints at the type of data that might be entered by the user while editing the element or its contents"
+        },
         "weight": {
           "type": "number",
           "description": "Share of the free space in a Row or Column."
@@ -1419,6 +1465,14 @@
         "displayTemplate": {
           "$ref": "common_types.json#/$defs/Child",
           "description": "Draws the text yourself over the field's own text, as Input's `#display`; it replaces the rolling digits of `animated`. `value` is the formatted text. Relative paths inside read value, placeholder, focused."
+        },
+        "increment": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The icon in the button that adds a step, in place of the chevron, or the plus with `'split'`."
+        },
+        "decrement": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The icon in the button that takes a step away, in place of the chevron, or the minus with `'split'`."
         }
       },
       "required": [
@@ -1435,7 +1489,7 @@
         },
         "placeholder": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Shown in the preview when the text is empty, and in the input."
+          "description": "Shown in the preview when the text is empty, and in the input. Translated as `editable.placeholder`."
         },
         "activationMode": {
           "type": "string",
@@ -1450,9 +1504,9 @@
           "type": "string",
           "enum": [
             "enter",
-            "blur",
             "none",
-            "both"
+            "both",
+            "blur"
           ],
           "description": "What saves the edit: Enter, leaving the input, either, or only `submit()`. Leaving the input otherwise cancels."
         },
@@ -1542,7 +1596,7 @@
         },
         "presets": {
           "$ref": "common_types.json#/$defs/DynamicValue",
-          "description": "Colors offered as swatches, as `#rrggbb`. Bind to a data path."
+          "description": "Colors offered as swatches, as `#rrggbb`, or `{ value, label }` to name one for screen readers (\"Ocean\" rather than its hex). Bind to a data path."
         },
         "presetsPlacement": {
           "type": "string",
@@ -1558,7 +1612,7 @@
         },
         "label": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Accessible label for the swatch and the panel."
+          "description": "Accessible label for the swatch and the panel. Translated as `colorPicker.label`."
         },
         "name": {
           "$ref": "common_types.json#/$defs/DynamicString",
@@ -1581,6 +1635,10 @@
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "The color as `#rrggbb`. Two-way: bind to a data path."
         },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
+        },
         "weight": {
           "type": "number",
           "description": "Share of the free space in a Row or Column."
@@ -1595,7 +1653,7 @@
         },
         "presetTemplate": {
           "$ref": "common_types.json#/$defs/Child",
-          "description": "Content inside each preset swatch, such as a check on the selected one. Relative paths inside read color, selected."
+          "description": "Content inside each preset swatch, such as a check on the selected one. Relative paths inside read color, label, selected."
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
@@ -1634,6 +1692,10 @@
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Disables the checkbox and blocks interaction."
         },
+        "readonly": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Shows the state without letting it change: still focusable, not dimmed, read as read-only."
+        },
         "invalid": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Shows the invalid state. A surrounding `Field` in error sets it too."
@@ -1648,7 +1710,11 @@
         },
         "name": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Native `name` for form submission."
+          "description": "Native `name` for form submission. Boxes sharing one are a group: press a box and drag across the others, and each takes the state the first is switching to."
+        },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
         },
         "weight": {
           "type": "number",
@@ -1695,6 +1761,10 @@
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Disables the switch and blocks interaction."
         },
+        "readonly": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Shows the state without letting it change: still focusable, not dimmed, read as read-only."
+        },
         "invalid": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Shows the invalid state. A surrounding `Field` in error sets it too."
@@ -1709,11 +1779,15 @@
         },
         "name": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Native `name` for form submission."
+          "description": "Native `name` for form submission. Switches and checkboxes sharing one are a group: press one and drag across the others, and each takes the state the first is switching to."
         },
         "modelValue": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Whether the switch is on. Two-way: bind to a data path."
+        },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
         },
         "weight": {
           "type": "number",
@@ -1769,6 +1843,10 @@
           ],
           "description": "Lays the radios out in a row or a column."
         },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
+        },
         "weight": {
           "type": "number",
           "description": "Share of the free space in a Row or Column."
@@ -1817,6 +1895,10 @@
         "description": {
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Secondary line under the label."
+        },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
         },
         "weight": {
           "type": "number",
@@ -1899,6 +1981,10 @@
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Selected value, an array of values with `multiple`, or `null` when nothing is selected. Two-way: bind to a data path."
         },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
+        },
         "weight": {
           "type": "number",
           "description": "Share of the free space in a Row or Column."
@@ -1965,6 +2051,10 @@
         "modelValue": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
           "description": "Current value. Two-way: bind to a data path."
+        },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
         },
         "weight": {
           "type": "number",
@@ -2035,6 +2125,10 @@
         "modelValue": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
           "description": "Current value. Two-way: bind to a data path."
+        },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
         },
         "weight": {
           "type": "number",
@@ -2148,6 +2242,10 @@
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Disables the trigger and blocks interaction."
         },
+        "readonly": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Shows the value without letting it change: still focusable, never opens, read as read-only."
+        },
         "invalid": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Marks the field invalid. ORed with the nearest Field's `error` state."
@@ -2208,8 +2306,8 @@
           "type": "string",
           "enum": [
             "start",
-            "end",
-            "center"
+            "center",
+            "end"
           ],
           "description": "How the panel aligns against the trigger along that side."
         },
@@ -2243,11 +2341,15 @@
         },
         "filterPlaceholder": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Placeholder for the search box."
+          "description": "Placeholder and accessible name of the search box. Translated as `select.search`."
         },
         "query": {
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Search box text. Clears when the panel closes. Two-way: bind to a data path."
+        },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
         },
         "weight": {
           "type": "number",
@@ -2292,6 +2394,10 @@
         "itemTemplate": {
           "$ref": "common_types.json#/$defs/Child",
           "description": "Custom row content for each option. `group` is the group it sits in, if any. Relative paths inside read the item it draws."
+        },
+        "labelTemplate": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "Override an option's text only; its tick stays. Relative paths inside read the item it draws."
         },
         "groupLabel": {
           "$ref": "common_types.json#/$defs/ChildList",
@@ -2429,8 +2535,8 @@
           "type": "string",
           "enum": [
             "start",
-            "end",
-            "center"
+            "center",
+            "end"
           ],
           "description": "How the panel aligns against the input along that side."
         },
@@ -2469,6 +2575,20 @@
         "query": {
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Input text. Holds the selected label in single mode; clears after each pick when `multiple`. Two-way: bind to a data path."
+        },
+        "inputmode": {
+          "type": "string",
+          "enum": [
+            "search",
+            "none",
+            "text",
+            "tel",
+            "url",
+            "email",
+            "numeric",
+            "decimal"
+          ],
+          "description": "Hints at the type of data that might be entered by the user while editing the element or its contents"
         },
         "weight": {
           "type": "number",
@@ -2509,6 +2629,10 @@
         "itemTemplate": {
           "$ref": "common_types.json#/$defs/Child",
           "description": "Custom row content for each option. `query` is the trimmed typed text, for highlighting the match. Relative paths inside read the item it draws."
+        },
+        "labelTemplate": {
+          "$ref": "common_types.json#/$defs/Child",
+          "description": "Override an option's text only; its tick stays. Relative paths inside read the item it draws."
         },
         "groupLabel": {
           "$ref": "common_types.json#/$defs/ChildList",
@@ -2576,6 +2700,10 @@
           "$ref": "common_types.json#/$defs/DynamicValue",
           "description": "Current value. Bind a `[start, end]` tuple for a two-thumb range. Two-way: bind to a data path."
         },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
+        },
         "weight": {
           "type": "number",
           "description": "Share of the free space in a Row or Column."
@@ -2619,7 +2747,7 @@
         },
         "siblingCount": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "Page-number buttons to show on each side of the current page before an ellipsis."
+          "description": "Page-number buttons to show on each side of the current page before an ellipsis; fewer while the row is too wide for its container."
         },
         "page": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
@@ -2738,7 +2866,7 @@
     },
     "ScrollArea": {
       "type": "object",
-      "description": "A scroll box with slim, themed scrollbars and faded edges, in one or both directions. Use it for panels and lists that scroll inside the page.",
+      "description": "A scroll box with slim, themed scrollbars and faded edges, in one or both directions. Use it for panels and lists that scroll inside the page. Scrolling stops at its ends instead of moving the page behind it, but only while it has something to scroll.",
       "properties": {
         "component": {
           "const": "ScrollArea"
@@ -2816,6 +2944,10 @@
             "row"
           ],
           "description": "`'checkbox'` adds a selection column. `'row'` selects on row click, with arrow-key navigation."
+        },
+        "cellNavigation": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Makes the body a grid you move through cell by cell, as a spreadsheet or a planner: one Tab stop (Tab from a cell leaves the grid), the arrow keys go between cells, Home and End to the row's ends (with Ctrl, the first and last cell), PageUp and PageDown by what's in view, Enter or F2 into the cell's own controls, and Escape from them back to the cell. For a table whose cells hold controls of their own (a list to drag, a picker). Mark the column that names each row `row-header`. With `selectionMode: 'row'`, rows are no longer Tab stops of their own."
         },
         "single": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -2918,6 +3050,10 @@
           "$ref": "common_types.json#/$defs/Action",
           "description": "Fires when you click a row anywhere outside its interactive descendants. Its value is at /event while the action runs."
         },
+        "onCellKeydown": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "With `cellNavigation`: a key on a focused cell that the grid doesn't use, such as Escape, Space, or Enter on a cell with no controls. `field` is undefined on the select and expand cells. Its value is at /event while the action runs."
+        },
         "onReachStart": {
           "$ref": "common_types.json#/$defs/Action",
           "description": "Virtualized only: fires when the rendered window nears the start of `data`, so you can fetch the previous page. Its value is at /event while the action runs."
@@ -2995,7 +3131,7 @@
         },
         "fill": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "Takes the room the other columns leave, and no more: a long value (an email that doesn't wrap) ends in an ellipsis instead of widening the table past its container."
+          "description": "Takes the room the other columns leave, and no more: a long value (an email that doesn't wrap) ends in an ellipsis instead of widening the table past its container. Give it a `minWidth` too, so a narrow table scrolls instead of squeezing it away."
         },
         "resizable": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -3008,6 +3144,10 @@
         "expander": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Puts the row's expand toggle at the start of this column's cells, under this column's header, in place of a column of its own. Needs DataTable's `#expansion` slot."
+        },
+        "rowHeader": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "This column's cells name their row (`role=\"rowheader\"`), as a person's name does in a planner of people by day: a screen reader reads it with every cell in the row."
         },
         "data": {
           "$ref": "common_types.json#/$defs/DynamicValue",
@@ -3047,6 +3187,14 @@
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Renders the default header and wires `aria-labelledby` automatically."
         },
+        "role": {
+          "type": "string",
+          "enum": [
+            "dialog",
+            "alertdialog"
+          ],
+          "description": "Use `'alertdialog'` for urgent messages that need a response, such as confirmations. Screen readers announce it more assertively."
+        },
         "size": {
           "type": "string",
           "enum": [
@@ -3055,6 +3203,14 @@
             "lg"
           ],
           "description": "Panel width: `'sm'` is 22rem, `'md'` is 28rem, `'lg'` is 38rem."
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "trigger",
+            "center"
+          ],
+          "description": "`'trigger'` zooms the panel out of the element that opened it, and back into it on close, for a dialog that expands from a card or a button. Centred dialogs only."
         },
         "closeOnEsc": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -3068,6 +3224,14 @@
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Masks the panel's top/bottom edge as its content scrolls under it, signaling there's more."
         },
+        "description": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Muted line under the title; wires `aria-describedby` automatically."
+        },
+        "modal": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "`false` turns off the overlay, scroll lock, focus trap and the inert page behind it, and a dialog you press or focus comes to the front of the other open ones. Escape-close, layer stacking, focus on open and focus return still apply."
+        },
         "position": {
           "type": "string",
           "enum": [
@@ -3079,33 +3243,9 @@
           ],
           "description": "Where the panel anchors in the viewport."
         },
-        "description": {
-          "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Muted line under the title; wires `aria-describedby` automatically."
-        },
-        "role": {
-          "type": "string",
-          "enum": [
-            "dialog",
-            "alertdialog"
-          ],
-          "description": "Use `'alertdialog'` for urgent messages that need a response, such as confirmations. Screen readers announce it more assertively."
-        },
-        "origin": {
-          "type": "string",
-          "enum": [
-            "trigger",
-            "center"
-          ],
-          "description": "`'trigger'` zooms the panel out of the element that opened it, and back into it on close, for a dialog that expands from a card or a button. Centred dialogs only."
-        },
         "showClose": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Shows the built-in close button (×). Hide it when the footer carries the only sensible actions."
-        },
-        "modal": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "`false` turns off the overlay, scroll lock, focus trap and the inert page behind it, and a dialog you press or focus comes to the front of the other open ones. Escape-close, layer stacking, focus on open and focus return still apply."
         },
         "flush": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -3155,6 +3295,10 @@
         "header": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "Replaces the default title/description header."
+        },
+        "titleSlot": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The title's content, inside its heading: a long name with `v-truncate` on it, an icon."
         },
         "footer": {
           "$ref": "common_types.json#/$defs/ChildList",
@@ -3400,6 +3544,14 @@
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Renders the default header and wires `aria-labelledby` automatically."
         },
+        "role": {
+          "type": "string",
+          "enum": [
+            "dialog",
+            "alertdialog"
+          ],
+          "description": "Use `'alertdialog'` for urgent messages that need a response, such as confirmations. Screen readers announce it more assertively."
+        },
         "size": {
           "type": "string",
           "enum": [
@@ -3408,6 +3560,14 @@
             "lg"
           ],
           "description": "Panel width: `'sm'` is 22rem, `'md'` is 28rem, `'lg'` is 38rem."
+        },
+        "origin": {
+          "type": "string",
+          "enum": [
+            "trigger",
+            "center"
+          ],
+          "description": "`'trigger'` zooms the panel out of the element that opened it, and back into it on close, for a dialog that expands from a card or a button. Centred dialogs only."
         },
         "closeOnEsc": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -3425,29 +3585,13 @@
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Muted line under the title; wires `aria-describedby` automatically."
         },
-        "role": {
-          "type": "string",
-          "enum": [
-            "dialog",
-            "alertdialog"
-          ],
-          "description": "Use `'alertdialog'` for urgent messages that need a response, such as confirmations. Screen readers announce it more assertively."
-        },
-        "origin": {
-          "type": "string",
-          "enum": [
-            "trigger",
-            "center"
-          ],
-          "description": "`'trigger'` zooms the panel out of the element that opened it, and back into it on close, for a dialog that expands from a card or a button. Centred dialogs only."
+        "modal": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "`false` turns off the overlay, scroll lock, focus trap and the inert page behind it, and a dialog you press or focus comes to the front of the other open ones. Escape-close, layer stacking, focus on open and focus return still apply."
         },
         "showClose": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Shows the built-in close button (×). Hide it when the footer carries the only sensible actions."
-        },
-        "modal": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "`false` turns off the overlay, scroll lock, focus trap and the inert page behind it, and a dialog you press or focus comes to the front of the other open ones. Escape-close, layer stacking, focus on open and focus return still apply."
         },
         "flush": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -3489,6 +3633,10 @@
         "header": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "Replaces the default title and description header."
+        },
+        "titleSlot": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "The title's content, inside its heading: a long name with `v-truncate` on it, an icon."
         },
         "footer": {
           "$ref": "common_types.json#/$defs/ChildList",
@@ -3671,7 +3819,7 @@
               }
             }
           ],
-          "description": "Steps to walk through, in order: `{ target, title, description }`, where `target` is the element (or a selector) the step points at. A step can also set its callout's `side`, `align` and spotlight, and a `group` for \"Section 2 of 3\". Objects with \"target\"; bind it or write it out.",
+          "description": "Steps to walk through, in order: `{ target, title, description }`, where `target` is the element (or a component's ref, or a selector) the step points at. A step can also set its callout's `side`, `align` and spotlight, and a `group` for \"Section 2 of 3\". Objects with \"target\"; bind it or write it out.",
           "x-item": [
             "target"
           ]
@@ -3714,7 +3862,7 @@
         },
         "onSkip": {
           "$ref": "common_types.json#/$defs/Action",
-          "description": "Fires when the tour ends early: the Skip button, Escape, or the step's target disappearing. Its value is at /event while the action runs."
+          "description": "Fires when the tour ends early: the Skip button, Escape, or the last step's target disappearing. Its value is at /event while the action runs."
         },
         "onStepChange": {
           "$ref": "common_types.json#/$defs/Action",
@@ -4077,8 +4225,8 @@
           "type": "string",
           "enum": [
             "start",
-            "end",
-            "center"
+            "center",
+            "end"
           ],
           "description": "How the panel aligns against the trigger along that side."
         },
@@ -4112,7 +4260,7 @@
         },
         "openOnTriggerHover": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "Pointing at the `#trigger` slot opens it after `openDelay`, and keyboard focus on it opens it at once: a hover card. It stays while the pointer is on the trigger or the panel, and closes `closeDelay` after it leaves both. Touch doesn't hover: pair it with your own tap."
+          "description": "Pointing at the `#trigger` slot opens it after `openDelay`, and keyboard focus on it opens it at once: a hover card. It stays while the pointer is on the trigger or the panel, and closes `closeDelay` after it leaves both. Hover cards act as one group, as tooltips do: while one shows, or just after one closed, the next opens at once and the one showing closes. Touch doesn't hover: pair it with your own tap."
         },
         "openDelay": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
@@ -4194,8 +4342,8 @@
           "type": "string",
           "enum": [
             "start",
-            "end",
-            "center"
+            "center",
+            "end"
           ],
           "description": "How the panel aligns against the trigger along that side."
         },
@@ -4235,13 +4383,13 @@
           "type": "number",
           "description": "Share of the free space in a Row or Column."
         },
-        "onSelect": {
-          "$ref": "common_types.json#/$defs/Action",
-          "description": "Fires when a data-driven row is activated, including rows in submenus. Its value is at /event while the action runs."
-        },
         "onActive": {
           "$ref": "common_types.json#/$defs/Action",
           "description": "Fires when the pointer enters or leaves any submenu row or panel in this subtree; a parent menu uses it to stay open. Its value is at /event while the action runs."
+        },
+        "onSelect": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Fires when a data-driven row is activated, including rows in submenus; `details.trigger` is the element the menu opened from. Its value is at /event while the action runs."
         },
         "onCollapse": {
           "$ref": "common_types.json#/$defs/Action",
@@ -4267,6 +4415,10 @@
           "$ref": "common_types.json#/$defs/Child",
           "description": "Override a row's text only; its icon, shortcut and submenu chevron stay. Relative paths inside read the item it draws."
         },
+        "groupLabel": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "A group's label content, read as the group's name. `group` is the object you passed."
+        },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "Fully custom menu content. Render your own `role=\"menuitem\"` markup; Menu ignores `items`."
@@ -4278,6 +4430,10 @@
         "footer": {
           "$ref": "common_types.json#/$defs/ChildList",
           "description": "Content below the item list, outside its scroll region; it stays put while `items` scrolls."
+        },
+        "empty": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Replaces the \"No results\" line shown when `items` is empty."
         }
       },
       "required": [
@@ -4389,8 +4545,8 @@
           "type": "string",
           "enum": [
             "start",
-            "end",
-            "center"
+            "center",
+            "end"
           ],
           "description": "How the panel aligns against the cursor point along that side."
         },
@@ -4420,7 +4576,7 @@
         },
         "onSelect": {
           "$ref": "common_types.json#/$defs/Action",
-          "description": "Fires when a data-driven row is activated, including rows in submenus. Its value is at /event while the action runs."
+          "description": "Fires when a data-driven row is activated, including rows in submenus; `details.trigger` is the element it opened for. Its value is at /event while the action runs."
         },
         "onClick": {
           "$ref": "common_types.json#/$defs/Action",
@@ -4428,7 +4584,7 @@
         },
         "children": {
           "$ref": "common_types.json#/$defs/ChildList",
-          "description": "Wrapped content, such as a card, row or image. Right-clicking it, or long-pressing it on touch, opens the menu."
+          "description": "Wrapped content, such as a card, row or image. Right-clicking it, or long-pressing it on touch, opens the menu. What you clicked carries `data-context-open` while the menu is open, to style its row with `:has([data-context-open])`."
         },
         "text": {
           "$ref": "common_types.json#/$defs/DynamicString",
@@ -4445,6 +4601,10 @@
         "labelTemplate": {
           "$ref": "common_types.json#/$defs/Child",
           "description": "Override a row's text only; its icon and shortcut stay. Forwarded to Menu's own `#label`. Relative paths inside read the item it draws."
+        },
+        "groupLabel": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "A group's label content. Forwarded to Menu's own `#group-label`."
         },
         "footer": {
           "$ref": "common_types.json#/$defs/ChildList",
@@ -4477,8 +4637,8 @@
           "type": "string",
           "enum": [
             "start",
-            "end",
-            "center"
+            "center",
+            "end"
           ],
           "description": "How the tooltip aligns against the trigger along that side."
         },
@@ -4633,8 +4793,8 @@
           "type": "string",
           "enum": [
             "start",
-            "end",
-            "center"
+            "center",
+            "end"
           ],
           "description": "How the panel aligns against the trigger along that side."
         },
@@ -4656,19 +4816,23 @@
         },
         "filterPlaceholder": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Placeholder for the search box."
+          "description": "Placeholder and accessible name of the search box. Translated as `cascadeSelect.search`."
         },
         "scrollFade": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Masks the panel's top/bottom edge as its content scrolls under it, signaling there's more."
         },
-        "modelValue": {
-          "$ref": "common_types.json#/$defs/DynamicValue",
-          "description": "Selected leaf value, or an array of leaf values with `multiple`. Bind to a data path. Two-way: bind to a data path."
-        },
         "query": {
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Search box text. Clears when the panel closes. Two-way: bind to a data path."
+        },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
+        },
+        "modelValue": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "Selected leaf value, or an array of leaf values with `multiple`. Bind to a data path. Two-way: bind to a data path."
         },
         "weight": {
           "type": "number",
@@ -4696,7 +4860,7 @@
         },
         "value": {
           "$ref": "common_types.json#/$defs/ChildList",
-          "description": "Custom trigger content; receives the selected leaf and its path, or arrays of both."
+          "description": "Custom trigger content. `path` is the values from the root to the selected leaf, and `pathItems` the items themselves, for a breadcrumb of their labels. With `multiple`, each prop is an array with one entry per selection."
         },
         "header": {
           "$ref": "common_types.json#/$defs/ChildList",
@@ -4753,11 +4917,12 @@
         "selectionMode": {
           "type": "string",
           "enum": [
+            "none",
             "multiple",
-            "single",
-            "checkbox"
+            "checkbox",
+            "single"
           ],
-          "description": "`'single'`: a click replaces the selection. `'multiple'`: a click toggles that node only. `'checkbox'`: checkboxes with cascading parent/child toggles."
+          "description": "`'single'`: a click replaces the selection. `'multiple'`: a click toggles that node; Shift+click and Shift+Space add the rows from the last one picked, Shift+Arrow moves and toggles, Ctrl/Cmd+A picks every visible row. `'checkbox'`: checkboxes with cascading parent/child toggles. `'none'`: nothing can be selected, and a click or Enter on a folder opens it."
         },
         "selectableFolders": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -4769,11 +4934,11 @@
         },
         "filterPlaceholder": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Placeholder and accessible label for the filter box."
+          "description": "Placeholder and accessible name of the filter box. Translated as `tree.search`."
         },
         "emptyText": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Text shown when no rows are visible (empty `items` or no filter matches)."
+          "description": "Text shown when no rows are visible (empty `items` or no filter matches). Translated as `tree.empty`."
         },
         "reorderable": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -4807,6 +4972,14 @@
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Pins each expanded ancestor row to the top of the list while its children scroll past, VS Code-style."
         },
+        "indent": {
+          "type": "string",
+          "enum": [
+            "content",
+            "row"
+          ],
+          "description": "What each level indents. `'content'` keeps rows full width; `'row'` indents the whole row, so its hover and selection start at the node."
+        },
         "scrollFade": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Fades the list's top and bottom edges while there are more rows past them. With `stickyScroll`, only the bottom fades, so pinned rows stay solid."
@@ -4819,23 +4992,13 @@
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Filter box text. Two-way: bind to a data path."
         },
+        "expanded": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "The values of the open folders (binding), such as a saved list. Bind to a data path. Two-way: bind to a data path."
+        },
         "node": {
-          "anyOf": [
-            {
-              "$ref": "common_types.json#/$defs/DataBinding"
-            },
-            {
-              "type": "array",
-              "items": {
-                "type": "object"
-              }
-            }
-          ],
-          "description": "Selected node object(s), resolved from binding against `items`. Read-only in effect: the value model overwrites any writes. Objects with \"label\", \"value\"; bind it or write it out. Two-way: bind to a data path.",
-          "x-item": [
-            "label",
-            "value"
-          ]
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "Selected node object(s), resolved from binding against `items`. Read-only in effect: the value model overwrites any writes. Bind to a data path. Two-way: bind to a data path."
         },
         "weight": {
           "type": "number",
@@ -4867,7 +5030,7 @@
         },
         "nodeTemplate": {
           "$ref": "common_types.json#/$defs/Child",
-          "description": "Row content inside the `role=\"treeitem\"` wrapper. `findNode`/`findParent`/`removeNode` are `findTreeNode`/`findTreeParent`/`removeTreeNode` bound to this tree's `items`. Read reactive state here; plain variables won't update the rows. Relative paths inside read the item it draws."
+          "description": "Row content inside the `role=\"treeitem\"` wrapper. `findNode`/`findParent`/`removeNode` are `findTreeNode`/`findTreeParent`/`removeTreeNode` bound to this tree's `items`. Read reactive state here; plain variables won't update the rows. To keep the built-in chevron, place `<span class=\"ui-tree-chevron\" :data-state=\"expanded ? 'open' : 'closed'\" Relative paths inside read the item it draws."
         },
         "labelTemplate": {
           "$ref": "common_types.json#/$defs/Child",
@@ -4903,8 +5066,8 @@
           "type": "string",
           "enum": [
             "multiple",
-            "single",
-            "checkbox"
+            "checkbox",
+            "single"
           ],
           "description": "`'single'`: a click replaces the selection and closes the panel. `'multiple'`: a click toggles that node only. `'checkbox'`: checkboxes with cascading parent/child toggles."
         },
@@ -4947,11 +5110,11 @@
         },
         "filterPlaceholder": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Placeholder for the search box."
+          "description": "Placeholder and accessible name of the search box. Translated as `treeSelect.search`."
         },
         "emptyText": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "Text shown when no nodes match the search or `items` is empty."
+          "description": "Text shown when no nodes match the search or `items` is empty. Translated as `treeSelect.empty`."
         },
         "expandOnRowClick": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -4960,6 +5123,14 @@
         "stickyScroll": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
           "description": "Pins each expanded ancestor's row to the top of the panel while its children scroll past, VS Code-style. Nested rows keep their folder context in view."
+        },
+        "indent": {
+          "type": "string",
+          "enum": [
+            "content",
+            "row"
+          ],
+          "description": "What each level indents. `'content'` keeps rows full width; `'row'` indents the whole row, so its hover and selection start at the node."
         },
         "scrollFade": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
@@ -4983,8 +5154,8 @@
           "type": "string",
           "enum": [
             "start",
-            "end",
-            "center"
+            "center",
+            "end"
           ],
           "description": "How the panel aligns against the trigger along that side."
         },
@@ -5019,6 +5190,10 @@
         "query": {
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "Search box text. Two-way: bind to a data path."
+        },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
         },
         "node": {
           "$ref": "common_types.json#/$defs/DynamicValue",
@@ -5093,6 +5268,10 @@
         "locale": {
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "BCP-47 locale for dates, numbers and the week start inside, e.g. `'de-DE'`. Wins over `i18n`'s locale. Set it when you render on a server, or they follow the server's language."
+        },
+        "global": {
+          "$ref": "common_types.json#/$defs/DynamicBoolean",
+          "description": "Writes the theme on `:root` instead of around the content, so `html`, `body` and anything outside it read the same tokens, in light and dark. For the one provider at the app's root."
         },
         "colorScheme": {
           "type": "string",
@@ -5261,8 +5440,8 @@
         "selectionMode": {
           "type": "string",
           "enum": [
-            "single",
-            "range"
+            "range",
+            "single"
           ],
           "description": "`'range'` picks a start then an end; clicking before the start restarts the range."
         },
@@ -5354,8 +5533,8 @@
         "selectionMode": {
           "type": "string",
           "enum": [
-            "single",
-            "range"
+            "range",
+            "single"
           ],
           "description": "`'range'` picks a start then an end; clicking before the start restarts the range."
         },
@@ -5442,8 +5621,8 @@
           "type": "string",
           "enum": [
             "start",
-            "end",
-            "center"
+            "center",
+            "end"
           ],
           "description": "How the panel aligns against the trigger along that side."
         },
@@ -5508,6 +5687,20 @@
           "description": "Selected date, or `{ start, end }` in `range` mode. An ISO date, \"2026-12-07\". Two-way: bind to a data path.",
           "x-date": true
         },
+        "inputmode": {
+          "type": "string",
+          "enum": [
+            "search",
+            "none",
+            "text",
+            "tel",
+            "url",
+            "email",
+            "numeric",
+            "decimal"
+          ],
+          "description": "Hints at the type of data that might be entered by the user while editing the element or its contents"
+        },
         "weight": {
           "type": "number",
           "description": "Share of the free space in a Row or Column."
@@ -5523,6 +5716,18 @@
         "onClick": {
           "$ref": "common_types.json#/$defs/Action",
           "description": "Runs when the component is clicked."
+        },
+        "start": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Content at the start of the field, such as an icon."
+        },
+        "end": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Content after the clear button and before the calendar button."
+        },
+        "display": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "Draws the field's text yourself over its own text, as Input's `#display`, so the date can be styled while typing still works. `value` is the text in the field, `selected` the picked date or range."
         },
         "dayTemplate": {
           "$ref": "common_types.json#/$defs/Child",
@@ -5576,9 +5781,13 @@
             "left",
             "up",
             "down",
+            "up-left",
+            "up-right",
+            "down-left",
+            "down-right",
             "quarter-circle"
           ],
-          "description": "Which way the actions fan out from the trigger, on screen: `'left'` is left on a right-to-left page too. `'quarter-circle'` lays them on an arc of `radius`."
+          "description": "Which way the actions fan out from the trigger, on screen: `'left'` is left on a right-to-left page too. A corner (`'up-left'`, `'up-right'`, `'down-left'`, `'down-right'`) lays them on a quarter circle of `radius`, from straight up or down round to that side. `'quarter-circle'` is `'up-left'`. Against an edge of the screen or of a box that clips it, where the actions wouldn't fit, the dial opens the other way."
         },
         "openOn": {
           "type": "string",
@@ -5598,7 +5807,7 @@
         },
         "radius": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "Arc radius in pixels. Only applies when `direction` is `'quarter-circle'`."
+          "description": "Arc radius in pixels, for a corner `direction`."
         },
         "weight": {
           "type": "number",
@@ -5690,8 +5899,8 @@
         "axis": {
           "type": "string",
           "enum": [
-            "x",
-            "y"
+            "y",
+            "x"
           ],
           "description": "`'y'` reorders a column of rows; `'x'` reorders a row of items. Arrow keys follow the axis."
         },
@@ -5711,9 +5920,10 @@
           "type": "string",
           "enum": [
             "button",
-            "item"
+            "item",
+            "custom"
           ],
-          "description": "What you drag by. `'button'` is the grip at the start of each row. `'item'` is the whole row, as a board's cards: a press that moves drags it, one that doesn't is a click on what's inside. From the keyboard, Space picks a row up and Enter opens it (a click on its content). Rows then take a touch hold (`touchDragDelay`, 150 ms unset) so the list still scrolls."
+          "description": "What you drag by. `'button'` is the grip at the start of each row. `'item'` is the whole row, as a board's cards: a press that moves drags it, one that doesn't is a click on what's inside. From the keyboard, Space picks a row up and Enter opens it (a click on its content). Rows then take a touch hold (`touchDragDelay`, 150 ms unset) so the list still scrolls. `'custom'` draws no grip: bind `#item`'s `handleAttrs` on a button of your own, anywhere in the row, and it works as the built-in one."
         },
         "variant": {
           "type": "string",
@@ -5771,6 +5981,10 @@
         "onDragEnd": {
           "$ref": "common_types.json#/$defs/Action",
           "description": "Fires when the row is dropped or the drag is cancelled, before its rows settle. Its value is at /event while the action runs."
+        },
+        "onActivate": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Fires when a row is opened: a click on it that isn't a drag and isn't on a control inside it (a button, a link, a field), or Enter on a row that isn't picked up. Its value is at /event while the action runs."
         },
         "onChange": {
           "$ref": "common_types.json#/$defs/Action",
@@ -5834,6 +6048,10 @@
         "modelValue": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
           "description": "Current rating; `0` means unrated. Two-way: bind to a data path."
+        },
+        "form": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The `id` of the `<form>` the control belongs to, when it sits outside it."
         },
         "weight": {
           "type": "number",
@@ -5937,7 +6155,7 @@
         },
         "x": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The field across: the period (\"due\") or name (\"owner\"). For pie and donut, the slice name."
+          "description": "The field across: the period (\"start\") or name (\"host\"). For pie and donut, the slice name."
         },
         "y": {
           "$ref": "common_types.json#/$defs/DynamicValue",
@@ -5974,7 +6192,7 @@
         },
         "label": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "What it shows, for screen readers, e.g. \"Tasks created per week\"."
+          "description": "What it shows, for screen readers, e.g. \"Bookings made per week\"."
         },
         "height": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
@@ -6321,7 +6539,7 @@
     },
     "Bar": {
       "type": "object",
-      "description": "A mark in a Canvas, shaped by the axes: on a timeline a bar from x to x2 (a task, a booking; x2 is its last day, included) or, with x alone, a milestone diamond; on a band x with x alone, the whole cell (a heatmap cell); on a chart (yType linear) a column at x up to the value y; on a linear x, a bar from x (0) to x2 (the amount).",
+      "description": "A mark in a Canvas, shaped by the axes: on a timeline a bar from x to x2 (a booking, a trip; x2 is its last day, included) or, with x alone, a milestone diamond; on a band x with x alone, the whole cell (a heatmap cell); on a chart (yType linear) a column at x up to the value y; on a linear x, a bar from x (0) to x2 (the amount).",
       "properties": {
         "weight": {
           "type": "number",
@@ -6403,7 +6621,7 @@
         },
         "x": {
           "$ref": "common_types.json#/$defs/DynamicString",
-          "description": "The field across, e.g. \"due\" (a date or band name)."
+          "description": "The field across, e.g. \"start\" (a date or band name)."
         },
         "y": {
           "$ref": "common_types.json#/$defs/DynamicString",
@@ -6541,7 +6759,7 @@
           "properties": {
             "of": {
               "$ref": "common_types.json#/$defs/DynamicValue",
-              "description": "A list, usually a binding such as {\"@path\": \"/tasks\"}."
+              "description": "A list, usually a binding such as {\"@path\": \"/bookings\"}."
             },
             "fields": {
               "type": "array",
@@ -6579,7 +6797,7 @@
           "properties": {
             "of": {
               "$ref": "common_types.json#/$defs/DynamicValue",
-              "description": "A list, usually a binding such as {\"@path\": \"/tasks\"}."
+              "description": "A list, usually a binding such as {\"@path\": \"/bookings\"}."
             },
             "field": {
               "$ref": "common_types.json#/$defs/DynamicString",
@@ -6611,7 +6829,7 @@
           "properties": {
             "of": {
               "$ref": "common_types.json#/$defs/DynamicValue",
-              "description": "A list, usually a binding such as {\"@path\": \"/tasks\"}."
+              "description": "A list, usually a binding such as {\"@path\": \"/bookings\"}."
             },
             "where": {
               "type": "object",
@@ -6633,7 +6851,7 @@
     },
     "join": {
       "type": "object",
-      "description": "One field of the items as text, one per line, at most limit (then \"+3 more\"): a calendar day's tasks, {\"of\": {\"@call\": \"filter\", …}, \"field\": \"title\", \"limit\": 3}.",
+      "description": "One field of the items as text, one per line, at most limit (then \"+3 more\"): a calendar day's bookings, {\"of\": {\"@call\": \"filter\", …}, \"field\": \"title\", \"limit\": 3}.",
       "properties": {
         "@call": {
           "const": "join"
@@ -6643,7 +6861,7 @@
           "properties": {
             "of": {
               "$ref": "common_types.json#/$defs/DynamicValue",
-              "description": "A list, usually a binding such as {\"@path\": \"/tasks\"}."
+              "description": "A list, usually a binding such as {\"@path\": \"/bookings\"}."
             },
             "field": {
               "$ref": "common_types.json#/$defs/DynamicString",
@@ -6679,7 +6897,7 @@
           "properties": {
             "of": {
               "$ref": "common_types.json#/$defs/DynamicValue",
-              "description": "A list, usually a binding such as {\"@path\": \"/tasks\"}."
+              "description": "A list, usually a binding such as {\"@path\": \"/bookings\"}."
             },
             "where": {
               "type": "object",

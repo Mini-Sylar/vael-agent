@@ -14,7 +14,8 @@
     <component :is="view.impl" v-bind="view.props">
       <template v-for="s in view.slots" :key="s.name" #[s.name]="scope">
         <template v-if="s.text != null">{{ s.text }}</template>
-        <CellValue v-else-if="s.cell" :value="scope?.value" />
+        <CellValue v-else-if="s.own === 'cell'" :value="scope?.value" :digits="s.digits" />
+        <NoRows v-else-if="s.own === 'empty'" />
         <A2uiNode
           v-else-if="s.template"
           :surface="surface"
@@ -37,15 +38,15 @@
 
 <script setup lang="ts">
 // Draws one A2UI component and, through its slots, its children. The logic is in useNode.
-import type { SurfaceModel } from '@a2ui/web_core/v1_0'
 import { Skeleton } from 'vael-ui'
 import CellValue from './parts/CellValue.vue'
+import NoRows from './parts/NoRows.vue'
+import type { Surface } from '../render/surface'
 import { useNode } from '../render/useNode'
 
 defineOptions({ name: 'A2uiNode' })
-const props = withDefaults(
-  defineProps<{ surface: SurfaceModel<any, any>; id: string; basePath?: string }>(),
-  { basePath: '/' },
-)
+const props = withDefaults(defineProps<{ surface: Surface; id: string; basePath?: string }>(), {
+  basePath: '/',
+})
 const { view, itemPath, openTrigger } = useNode(props)
 </script>

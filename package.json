@@ -1,6 +1,6 @@
 {
   "name": "vael-agent",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "An AI assistant in your Vue app replies with screens built from vael-ui and your own components.",
   "license": "MIT",
   "homepage": "https://github.com/Mini-Sylar/vael-agent#readme",
@@ -54,7 +54,7 @@
   "scripts": {
     "dev": "node scripts/gen-vapor.mjs && vite",
     "gen": "tsx scripts/gen-catalog.ts",
-    "check": "tsx scripts/check-exports.ts && node scripts/check-render.mjs && node scripts/check-board.mjs && node scripts/check-parts.mjs",
+    "check": "tsx scripts/check-exports.ts && tsx scripts/check-core.ts && node scripts/check-render.mjs && node scripts/check-board.mjs && node scripts/check-parts.mjs",
     "try": "node scripts/try-prompt.mjs",
     "check:exports": "tsx scripts/check-exports.ts",
     "typecheck": "node scripts/gen-vapor.mjs && vue-tsc --noEmit -p .",
@@ -82,9 +82,9 @@
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "unplugin-vue": "^8.0.1",
-    "vael-ui": "file:vendor/vael-ui-0.6.0-local.tgz",
+    "vael-ui": "^0.6.1",
     "vite": "^8.4.1",
-    "vue": "3.6.0-rc.18",
+    "vue": "3.6.0-rc.21",
     "vue-tsc": "^3.4.0"
   },
   "peerDependencies": {

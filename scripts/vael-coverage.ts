@@ -89,6 +89,7 @@ export const COVERAGE: Record<string, Coverage> = {
   useFieldControl: engine('Field'),
   useNumberFormat: engine('InputNumber and AnimatedNumber'),
   useAsyncLoading: engine('Button (loading)'),
+  useDragToggle: engine('Checkbox, Switch and DataTable (drag across to tick)'),
   useHaptic: engine('every pressable component (haptics on touch)'),
   useTooltip: engine('Tooltip'),
   useHoverIndicator: engine('vHoverIndicator (used by Pane and NavList)'),
@@ -102,6 +103,7 @@ export const COVERAGE: Record<string, Coverage> = {
     no: 'Free dragging moves nothing in the data; Bar moves with useResizable, lists with Sortable.',
   },
   vDraggable: { no: 'Same as useDrag: a dragged element’s position isn’t data.' },
+  vTruncate: { no: 'Cuts a label the app lays out; what the agent writes wraps.' },
   usePanZoom: {
     no: 'Canvas fits its range to the width; a narrower view is a new query, which the agent writes.',
   },
@@ -113,6 +115,7 @@ export const COVERAGE: Record<string, Coverage> = {
   useColorScheme: {
     app: 'Dark mode: the app’s ConfigProvider follows the system or the user’s choice.',
   },
+  defineTheme: { app: 'The theme is the app’s, on its ConfigProvider.' },
   defaultMessages: i18n,
   useUiMessages: i18n,
 
@@ -129,6 +132,7 @@ export const COVERAGE: Record<string, Coverage> = {
   vHoverIndicatorVapor: vapor('vHoverIndicator'),
   vScrollMaskVapor: vapor('vScrollMask'),
   vTooltipVapor: vapor('vTooltip'),
+  vTruncateVapor: vapor('vTruncate'),
   vDraggableVapor: vapor('vDraggable'),
   vAnimateVapor: vapor('vAnimate'),
 
@@ -143,11 +147,15 @@ export const COVERAGE: Record<string, Coverage> = {
   springEasing: motionSkills,
   settled: motionSkills,
   mapRange: motionSkills,
+  prefersReducedMotion: motionSkills,
   parseMotionStyle: motionSkills,
   useScrollProgress: {
     no: 'Scroll-linked motion is for long pages, not work screens (motion skills).',
   },
   useScrollLength: {
+    no: 'Scroll-linked motion is for long pages, not work screens (motion skills).',
+  },
+  useScrollVelocity: {
     no: 'Scroll-linked motion is for long pages, not work screens (motion skills).',
   },
 }

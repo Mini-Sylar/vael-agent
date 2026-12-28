@@ -1,22 +1,23 @@
-// One generic bridge for every component: web_core's GenericBinder resolves the props, this maps them onto Vue.
+// One generic bridge for every component: the Surface resolves the props, this maps them onto Vue.
 // setX → onUpdate:x (v-model), action closures → listeners, structural props → slots. No per-component code.
 // Plain data out, so the vdom and the Vapor A2uiNode draw it with the same template.
 import {
   computed,
-  onBeforeUnmount,
+  inject,
   onErrorCaptured,
   provide,
   ref,
   shallowRef,
   watch,
   type Component,
+  type InjectionKey,
 } from 'vue'
-import { ComponentContext, GenericBinder, type SurfaceModel } from '@a2ui/web_core/v1_0'
-import { registry } from './catalog'
+import { registry, shapes } from './catalog'
 import { groupHandle } from './groups'
 import { BASE_PATH } from './keys'
+import type { ChildRef, Surface } from './surface'
+import { columnDigits, isCode, words } from './text'
 
-type ChildRef = string | { id: string; basePath: string }
 export interface Child {
   id: string
   basePath: string
@@ -28,8 +29,10 @@ export interface SlotView {
   text?: string
   children?: Child[]
   template?: string
-  /** A table column's default cell: the row's value, formatted (CellValue). */
-  cell?: boolean
+  /** What the model left out: a table cell (CellValue) or an empty table's text (NoRows). */
+  own?: 'cell' | 'empty'
+  /** Decimals each number in this column shows. */
+  digits?: number
 }
 export type NodeView =
   | { kind: 'pending' }
@@ -55,13 +58,9 @@ export function onRenderError(listener: (e: RenderError) => void) {
   renderErrorListeners.add(listener)
   return () => void renderErrorListeners.delete(listener)
 }
-const SKIP = new Set([
-  'isValid',
-  'validationErrors',
-  'validationResults',
-  'accessibility',
-  '@accessibility',
-])
+/** A table's rows, for its columns to see what they hold. */
+const ROWS: InjectionKey<() => unknown> = Symbol('a2-rows')
+const NUMERIC = { th: 'a2-number', td: 'a2-number' }
 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/
 const isoDay = (d: Date) =>
@@ -100,17 +99,26 @@ function pathOf(root: unknown, target: object, at = ''): string | null {
 }
 
 export interface NodeProps {
-  surface: SurfaceModel<any, any>
+  surface: Surface
   id: string
   basePath: string
 }
 
 export function useNode(props: NodeProps) {
-  const type = shallowRef<string | null>(null)
+  // null until the component arrives: a child can stream in after its parent.
+  const component = computed(() => props.surface.component(props.id).value)
+  const type = computed(() => component.value?.type ?? null)
+  const bound = computed(() =>
+    component.value ? props.surface.bind(component.value, props.basePath) : null,
+  )
+  const snap = computed<Record<string, any>>(() =>
+    bound.value ? { ...bound.value.fixed, ...bound.value.read() } : {},
+  )
   provide(BASE_PATH, () => props.basePath)
+  const rows = inject(ROWS, null)
+  provide(ROWS, () => (type.value === 'DataTable' ? snap.value.data : undefined))
   // Open state for a component opened by its page-wired trigger.
   const open = ref(false)
-  const snap = shallowRef<Record<string, any>>({})
   // A component that throws while drawing is replaced by a notice; the rest of the screen stays.
   const failed = shallowRef<string | null>(null)
   onErrorCaptured((e) => {
@@ -121,38 +129,12 @@ export function useNode(props: NodeProps) {
     else console.warn(`[vael-agent] ${failed.value}`)
     return false
   })
-  let binder: GenericBinder<any> | null = null
-  let sub: { unsubscribe(): void } | null = null
-
-  const bind = () => {
-    sub?.unsubscribe()
-    binder?.dispose()
-    binder = null
-    const comp = props.surface.componentsModel.get(props.id)
-    type.value = comp?.type ?? null
-    if (!comp) return
-    const api = props.surface.catalog.components.get(comp.type) as { schema: any } | undefined
-    if (!api) return
-    binder = new GenericBinder(
-      new ComponentContext(props.surface, props.id, props.basePath),
-      api.schema,
-    )
-    snap.value = binder.snapshot
-    failed.value = null
-    sub = binder.subscribe((p) => ((snap.value = p), (failed.value = null)))
-  }
-  // A component can arrive after its parent (streaming) or be replaced by one of another type.
-  const created = props.surface.componentsModel.onCreated.subscribe((c) => {
-    if (c.id === props.id) bind()
-  })
-  const deleted = props.surface.componentsModel.onDeleted.subscribe((id) => {
-    if (id === props.id) bind()
-  })
-  watch(() => [props.surface, props.id, props.basePath], bind, { immediate: true })
+  // New props or data: it gets another try.
+  watch(snap, () => (failed.value = null))
 
   // A list in a named group joins that group's handle, so items drag between its lists.
   const groupOf = () => {
-    const spec = type.value ? registry.groups[type.value] : undefined
+    const spec = type.value ? shapes()[type.value]?.group : undefined
     const name = spec && snap.value[spec.prop]
     return spec && typeof name === 'string' ? { ...spec, name } : null
   }
@@ -170,7 +152,7 @@ export function useNode(props: NodeProps) {
         setItems: () => snap.value.setItems,
         itemKey: () => snap.value.itemKey ?? 'id',
         received: (move) => {
-          props.surface.dataModel.set('/event', move)
+          props.surface.data.set('/event', move)
           ;(snap.value.onTransfer as (() => void) | undefined)?.()
         },
       })
@@ -178,12 +160,6 @@ export function useNode(props: NodeProps) {
     },
     { immediate: true },
   )
-  onBeforeUnmount(() => {
-    created.unsubscribe()
-    deleted.unsubscribe()
-    sub?.unsubscribe()
-    binder?.dispose()
-  })
 
   // A slot whose scope is plain values (a day cell's date) gets them written under this node,
   // so relative paths in its template read them. Dates become "2026-12-07".
@@ -201,25 +177,25 @@ export function useNode(props: NodeProps) {
     if (!path) {
       path = `/$slots/${props.id.replace(/\W/g, '_')}/${scopes.size}`
       scopes.set(key, path)
-      props.surface.dataModel.set(path, plain)
+      props.surface.data.set(path, plain)
     }
     return path
   }
   /** Where a per-item template reads: the row the slot hands over, or the slot's own values. */
   const itemPath = (scope: Record<string, unknown> | undefined) => {
-    const root = props.surface.dataModel.get('/')
+    const root = props.surface.data.get('/')
     const item = Object.values(scope ?? {}).find(
       (x) => x && typeof x === 'object' && pathOf(root, x),
     )
     return item ? pathOf(root, item as object)! : scopePath(scope ?? {})
   }
-  const child = (r: ChildRef, base: string): Child =>
+  const child = (r: string | ChildRef, base: string): Child =>
     typeof r === 'string'
       ? { id: r, basePath: base, key: `${r}@${base}` }
       : { id: r.id, basePath: r.basePath, key: `${r.id}@${r.basePath}` }
   const children = (refs: unknown) =>
     (Array.isArray(refs) ? refs : refs ? [refs] : []).map((r) =>
-      child(r as ChildRef, props.basePath),
+      child(r as string | ChildRef, props.basePath),
     )
 
   const view = computed<NodeView>(() => {
@@ -228,12 +204,13 @@ export function useNode(props: NodeProps) {
     if (failed.value) return { kind: 'failed', message: failed.value }
     const impl = registry.components[name]
     if (!impl) return { kind: 'none' }
+    const shape = shapes()[name]!
     const slotsSpec = registry.slots[name] ?? {}
     const p: Record<string, unknown> = {}
     const slots: SlotView[] = []
     const s = snap.value
     for (const [k, v] of Object.entries(s)) {
-      if (v === undefined || SKIP.has(k)) continue
+      if (v === undefined) continue
       const spec = slotsSpec[k]
       if (spec) {
         slots.push(
@@ -250,29 +227,31 @@ export function useNode(props: NodeProps) {
       if (/^on[A-Z]/.test(k) && typeof v === 'function') {
         // What the event sent is at /event while the action resolves its context.
         p[k] = (...args: unknown[]) => {
-          props.surface.dataModel.set('/event', args.length > 1 ? args : (args[0] ?? null))
+          props.surface.data.set('/event', args.length > 1 ? args : (args[0] ?? null))
           ;(v as () => unknown)()
         }
         continue
       }
       p[k] = v
     }
-    // A column with no cell template still formats its values (dates, codes as Tags).
-    if (
-      name === 'TableColumn' &&
-      !s.cellTemplate &&
-      s.field &&
-      !slots.some((x) => x.name === 'cell')
-    )
-      slots.push({ name: 'cell', cell: true })
+    // An empty table says so; a blank box reads as broken.
+    if (name === 'DataTable' && !s.empty) slots.push({ name: 'empty', own: 'empty' })
+    if (name === 'TableColumn' && s.field) {
+      // Numbers line up on their last digit, header included.
+      const digits = columnDigits(rows?.(), s.field)
+      const cell = s.cellTemplate && props.surface.component(s.cellTemplate).value?.type
+      if (digits != null && (!cell || cell === 'Text')) p.ui = NUMERIC
+      // With no cell template its values still read well (dates, codes as Tags).
+      if (!cell) slots.push({ name: 'cell', own: 'cell', digits: digits ?? undefined })
+    }
     // Dates: "2026-12-07" in the data model, a Date on the component, and back on update.
-    for (const k of registry.dates[name] ?? []) {
+    for (const k of shape.dates ?? []) {
       if (k in p) p[k] = toDates(p[k])
       const set = p[`onUpdate:${k}`] as ((v: unknown) => void) | undefined
       if (set) p[`onUpdate:${k}`] = (v: unknown) => set(fromDates(v))
     }
     // onChange on a component with no change event: runs once the new value is in the data model.
-    const changes = registry.changes[name]
+    const changes = shape.change
     if (changes && p.onChange) {
       const run = p.onChange as (v: unknown) => void
       const set = p[`onUpdate:${changes}`] as ((v: unknown) => void) | undefined
@@ -306,12 +285,14 @@ export function useNode(props: NodeProps) {
     )
       return { kind: 'none' }
     if (registry.textSlot.has(name) && p.text != null) {
-      const text = String(p.text)
+      // A code bound straight to a label reads as words, as in a table.
+      const raw = String(p.text)
+      const text = name === 'Tag' && isCode(raw) ? words(raw) : raw
       delete p.text
       if (!slots.some((x) => x.name === 'default')) slots.push({ name: 'default', text })
     }
     let trigger: Child[] | null = null
-    if (registry.opens.has(name) && s.trigger) {
+    if (shape.opens && s.trigger) {
       delete p.trigger
       trigger = children(s.trigger)
       p.open = open.value

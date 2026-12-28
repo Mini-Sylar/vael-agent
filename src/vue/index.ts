@@ -1,4 +1,4 @@
-// The renderer: web_core's processor and binder, drawn with vael-ui. A Vapor app gets ../vapor,
+// The renderer, drawn with vael-ui. A Vapor app gets ../vapor,
 // the same templates compiled for Vapor (package.json's "vapor" condition).
 import '../render/style.css'
 import { defineAsyncComponent } from 'vue'

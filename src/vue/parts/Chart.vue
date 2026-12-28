@@ -15,6 +15,7 @@
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue'
 import type { Component } from 'vue'
+import { isCode, words } from '../../render/text'
 
 type Row = Record<string, unknown>
 const props = defineProps<{
@@ -51,12 +52,19 @@ const numbers = computed(
           : { maximumFractionDigits: 1 },
     ),
 )
-// Grouped by day ("2026-12-07"): a short date on the axis and in the tooltip.
+// Grouped by day ("2026-12-07") or month ("2026-12"): a short date on the axis and in the tooltip.
 const days = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
-const xText = (v: unknown) =>
-  typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
-    ? days.format(new Date(`${v}T00:00:00Z`))
-    : String(v ?? '')
+const months = new Intl.DateTimeFormat(undefined, {
+  month: 'short',
+  year: '2-digit',
+  timeZone: 'UTC',
+})
+const xText = (v: unknown) => {
+  const s = String(v ?? '')
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return days.format(new Date(s))
+  if (/^\d{4}-\d{2}$/.test(s)) return months.format(new Date(s))
+  return isCode(s) ? words(s) : s
+}
 
 const config = computed(() => {
   const keys = props.y == null ? [] : Array.isArray(props.y) ? props.y : [props.y]
@@ -77,4 +85,3 @@ const config = computed(() => {
   } as never
 })
 </script>
-

@@ -3,6 +3,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs'
 import { join } from 'node:path'
 import { CATALOG_ID } from '../src/tool'
 import { PART_COMPONENTS, PART_FUNCTIONS } from '../src/parts/schema'
+import { shapeOf } from '../src/render/shape'
 
 const META =
   process.env.VAEL_UI_META ??
@@ -278,18 +279,6 @@ export function buildCatalog(meta: Meta) {
   }
 }
 
-// Drops the prose fields only; a prop that happens to be called `description` stays.
-const withoutProse = (o: any, inProps = false): any =>
-  Array.isArray(o)
-    ? o.map((x) => withoutProse(x))
-    : o && typeof o === 'object'
-      ? Object.fromEntries(
-          Object.entries(o)
-            .filter(([k, v]) => inProps || !(k === 'description' && typeof v === 'string'))
-            .map(([k, v]) => [k, withoutProse(v, k === 'properties')]),
-        )
-      : o
-
 // component-meta.json has no component summary; the docs' one-line description is used.
 let docs: Record<string, string> = {}
 const describe = (name: string) => docs[name] ?? name
@@ -309,13 +298,10 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const catalog = buildCatalog(meta)
   mkdirSync(new URL('../src/generated', import.meta.url).pathname, { recursive: true })
   writeFileSync(OUT, JSON.stringify(catalog, null, 2) + '\n')
-  // The page only checks shapes, so its copy drops the prose the model reads.
-  const page = withoutProse(catalog)
-  // The page and the server must accept the same calls: same components, same props.
-  for (const [name, c] of Object.entries<any>(catalog.components))
-    for (const prop of Object.keys(c.properties))
-      if (!(prop in page.components[name].properties))
-        throw new Error(`The page catalog lost ${name}.${prop}`)
+  // The page only needs each prop's kind (src/render/shape.ts).
+  const page = Object.fromEntries(
+    Object.entries<any>(catalog.components).map(([name, entry]) => [name, shapeOf(entry)]),
+  )
   writeFileSync(OUT.replace('.json', '.page.json'), JSON.stringify(page) + '\n')
   // One loader per vael-ui component, so a screen downloads only the components it uses.
   const vueName = Object.fromEntries(Object.entries(RENAME).map(([vue, a2ui]) => [a2ui, vue]))
