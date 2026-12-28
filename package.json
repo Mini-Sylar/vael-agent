@@ -1,6 +1,6 @@
 {
   "name": "vael-agent",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "An AI assistant in your Vue app replies with screens built from vael-ui and your own components.",
   "homepage": "https://github.com/Mini-Sylar/vael-agent#readme",
   "bugs": {
