@@ -1,0 +1,75 @@
+name: CI
+
+# On a pull request, and from release.yml on a merge to main: the same checks, run once.
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+  # The release workflow starts it on the "Version Packages" branch.
+  workflow_dispatch:
+
+# Read only: a dependency running in a check can't push or publish.
+permissions:
+  contents: read
+
+# A newer push to the same PR stops the run it replaces. A release's checks always finish.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Every component and part drawn in a real browser, with the VDOM and the Vapor build.
+  test:
+    runs-on: ubuntu-latest
+    # Playwright's image has Chromium and its libraries. Keep the tag at the lockfile's Playwright version.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.2-noble
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install
+
+      - name: Playwright image matches the lockfile
+        run: |
+          installed=$(node -p "require('playwright/package.json').version")
+          if [ "$installed" != "1.65.2" ]; then
+            echo "playwright is $installed: change the image tag in this workflow to v$installed-noble"
+            exit 1
+          fi
+
+      # No model and no API key: the checks send screens written by hand.
+      - name: Start the playgrounds
+        run: |
+          node scripts/gen-vapor.mjs
+          pnpm exec vite > vite.log 2>&1 &
+          pnpm exec vite --config playground/vapor/vite.config.ts > vite-vapor.log 2>&1 &
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:5290/
+          curl -sf --retry 30 --retry-delay 1 --retry-all-errors -o /dev/null http://localhost:5292/changes.html
+      - run: pnpm check
+      - run: pnpm check:vapor
+      - name: Server logs
+        if: failure()
+        run: cat vite.log vite-vapor.log
+
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - run: pnpm install
+      - run: pnpm format:check
+      - run: pnpm typecheck
+      - run: pnpm build
+      - name: Check for missing changeset
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'changeset-release/')
+        run: pnpm exec changeset status --since=origin/${{ github.base_ref }}

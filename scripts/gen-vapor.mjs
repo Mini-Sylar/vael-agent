@@ -25,4 +25,11 @@ for (const name of readdirSync(to, { recursive: true, encoding: 'utf8' })) {
     `${name.endsWith('.vue') ? '<!-- Generated from src/vue by scripts/gen-vapor.mjs. -->\n' : '// Generated from src/vue by scripts/gen-vapor.mjs.\n'}${code}`,
   )
 }
+
+// The changes page, for check:vapor.
+const page = readFileSync(new URL('../playground/Changes.vue', import.meta.url), 'utf8')
+  .replace('<script setup lang="ts">', '<script setup lang="ts" vapor>')
+  .replace("from 'vael-ui'", "from 'vael-ui/vapor'")
+  .replaceAll('../src/vue/', '../../src/vapor/')
+writeFileSync(new URL('../playground/vapor/Changes.vue', import.meta.url), page)
 console.log('src/vapor written')

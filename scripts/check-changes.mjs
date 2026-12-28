@@ -45,7 +45,7 @@ page.on('console', (m) => {
   if (['error', 'warning'].includes(m.type()) && !m.text().startsWith('Lit is in dev mode'))
     errors.push(m.text())
 })
-const URL = process.env.URL ?? 'http://localhost:5290/changes.html'
+const URL = process.argv[2] ?? process.env.URL ?? 'http://localhost:5290/changes.html'
 await page.goto(URL)
 await page.waitForFunction(() => window.__calls)
 const shot = (name) =>
