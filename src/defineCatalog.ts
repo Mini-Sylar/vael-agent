@@ -2,11 +2,10 @@
 // the page both import. The server gets the tool and the prompt from it; the page passes it to AgentScreen.
 // The prompt and the checks load on first use, so the page never downloads them.
 import { renderTool } from './tool'
-import { defineComponents } from './app'
-import { bool, ids, num, oneOf, ref, str, value } from './parts/props'
-import type { RenderInput } from './ids'
+import { ownEntries } from './app'
+import { readCall, screenOf } from './changes'
 
-/** A field's kind, or the values it can hold (the model filters by these). */
+/** A field's kind, or the values it can hold. The model filters by these, and they sort in this order. */
 export type FieldKind =
   | 'text'
   | 'number'
@@ -16,7 +15,7 @@ export type FieldKind =
   | 'percent'
   | readonly string[]
 
-/** A prop on one of your components. */
+/** A prop on one of your components: its kind, or a list of the values it takes. */
 export type PropKind =
   | 'text'
   | 'number'
@@ -27,6 +26,24 @@ export type PropKind =
   | 'children'
   | readonly string[]
 
+/** A prop with more to say than its kind. */
+export type PropOptions =
+  | {
+      type: 'number'
+      /** What it is for, when its name doesn't say. The model reads this. */
+      description?: string
+      min?: number
+      max?: number
+    }
+  | {
+      type: 'date'
+      description?: string
+      /** YYYY-MM-DD. */
+      min?: string
+      max?: string
+    }
+  | { type: Exclude<PropKind, 'number' | 'date'>; description?: string }
+
 export interface CatalogSource {
   /** What one row is, for the model: "One row per stay." */
   description: string
@@ -36,7 +53,7 @@ export interface CatalogSource {
 export interface CatalogComponent {
   /** What it shows and when to use it. The model reads this to pick it. */
   description: string
-  props: Record<string, PropKind>
+  props: Record<string, PropKind | PropOptions>
   /** Props the model must set. */
   required?: readonly string[]
 }
@@ -61,6 +78,11 @@ export interface CheckResult {
   errors?: string[]
 }
 
+export interface CheckOptions {
+  /** The conversation's earlier calls to the tool, refused ones too: their arguments, as text or parsed. */
+  previous?: readonly unknown[]
+}
+
 export interface Catalog<
   S extends Record<string, CatalogSource> = Record<string, CatalogSource>,
   A extends Record<string, string> = Record<string, string>,
@@ -70,20 +92,13 @@ export interface Catalog<
   readonly components: Record<string, CatalogComponent>
   /** The tool to give your model: name, description and JSON Schema. */
   readonly tool: { name: string; description: string; inputSchema: Record<string, unknown> }
-  /** Checks a call to the tool. Return the result to the model, which fixes any errors. */
-  check(args: unknown): Promise<CheckResult>
+  /**
+   * Checks a call to the tool. Return the result to the model, which fixes any errors.
+   * `previous`: the calls before it, oldest first, so the model can send only what changes.
+   */
+  check(args: unknown, options?: CheckOptions): Promise<CheckResult>
   /** The system prompt that teaches the model your screens, data and actions. */
   prompt(options?: { locale?: string; today?: string }): Promise<string>
-}
-
-const propSchema = (kind: PropKind) => {
-  if (typeof kind !== 'string') return oneOf([...kind], '')
-  if (kind === 'number') return num('')
-  if (kind === 'boolean') return bool('')
-  if (kind === 'value') return value('')
-  if (kind === 'action') return ref('Action', '')
-  if (kind === 'children') return ids('')
-  return str(kind === 'date' ? 'A date, YYYY-MM-DD.' : '')
 }
 
 const describe = (sources: Record<string, CatalogSource>) =>
@@ -115,18 +130,7 @@ export function defineCatalog<
 >(options: CatalogOptions<S, A>): Catalog<S, A> {
   const names = Object.keys(options.sources)
   const components = options.components ?? {}
-  defineComponents(
-    Object.fromEntries(
-      Object.entries(components).map(([name, c]) => [
-        name,
-        {
-          description: c.description,
-          props: Object.fromEntries(Object.entries(c.props).map(([p, k]) => [p, propSchema(k)])),
-          required: [...(c.required ?? [])],
-        },
-      ]),
-    ),
-  )
+  const own = ownEntries(components)
 
   // The tool only accepts your source names, so the model can't ask for one you don't have.
   const schema = renderTool.inputSchema as any
@@ -164,17 +168,36 @@ export function defineCatalog<
     actions: (options.actions ?? {}) as A,
     components,
     tool,
-    async check(args) {
+    async check(args, { previous = [] } = {}) {
+      // Read before anything waits: the app may add this call to the same list.
+      const call = readCall(args)
+      const screen = screenOf([...previous.map(readCall), call])
+      if (!screen)
+        return {
+          ok: false,
+          errors: [
+            call
+              ? `There is no screen "${call.surfaceId}" to change. Send the whole screen, without "update".`
+              : 'The arguments are not a JSON object.',
+          ],
+        }
+      // No screen is this big; checking one could use up the server's memory.
+      if (JSON.stringify(screen).length > 300_000)
+        return { ok: false, errors: ['The screen is too large. Show fewer components.'] }
       const { validateRender } = await import('./validate')
-      const result = validateRender(args as Partial<RenderInput>, {
-        sources: names,
+      const result = validateRender(screen, {
+        sent: call?.update
+          ? new Set((Array.isArray(call.components) ? call.components : []).map((c) => c?.id))
+          : undefined,
+        sources: options.sources,
         actions: Object.keys(options.actions ?? {}),
+        own,
       })
       return result.ok ? { ok: true } : { ok: false, errors: result.errors }
     },
     async prompt({ locale = 'en', today = new Date().toISOString().slice(0, 10) } = {}) {
       const { systemPrompt } = await import('./prompt')
-      return systemPrompt({ sources: describe(options.sources), today, locale, instructions })
+      return systemPrompt({ sources: describe(options.sources), today, locale, instructions, own })
     },
   }
 }

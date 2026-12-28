@@ -4,10 +4,11 @@ import { computed, ref, watch, watchEffect } from 'vue'
 import { useChat, fetchServerSentEvents, parsePartialJSON } from '@tanstack/ai-vue'
 import { Button, Card, Chip, Textarea, Toaster, toast } from 'vael-ui'
 import type { RenderInput } from '../src/ids'
+import { readCall } from '../src/changes'
 import '../src/vue'
 import A2uiNode from '../src/vue/A2uiNode.vue'
 import { createScreen, type ScreenAction } from '../src/render/session'
-import './screen-components'
+import { SCREEN_COMPONENTS } from './screen-components'
 import SpaceSummary from './components/SpaceSummary.vue'
 
 // Actions go to the app first; only the ones it doesn't handle reach the model.
@@ -33,7 +34,7 @@ const screen = createScreen(
     if (await runAction(a)) return
     void sendMessage(`(The person used the screen: ${a.name} ${JSON.stringify(a.context)})`)
   },
-  { components: { SpaceSummary } },
+  { own: SCREEN_COMPONENTS, components: { SpaceSummary } },
 )
 
 const { messages, sendMessage, isLoading, stop, error } = useChat({
@@ -59,7 +60,8 @@ watch(
     const c = calls.value.at(-1)
     if (!c?.arguments) return
     const partial = parsePartialJSON(c.arguments) as Partial<RenderInput> | undefined
-    if (partial) screen.apply(partial, c.state !== 'input-streaming')
+    const before = calls.value.slice(0, -1).map((p) => readCall(p.arguments))
+    if (partial) screen.apply(partial, c.state !== 'input-streaming', before)
     ;(window as any).__lastCall = partial
     if (screen.surface.value && !timing.value.first)
       timing.value.first = Math.round(performance.now() - t0.value)

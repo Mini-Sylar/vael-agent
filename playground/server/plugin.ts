@@ -4,9 +4,9 @@ import type { Plugin } from 'vite'
 import { chat, toServerSentEventsResponse } from '@tanstack/ai'
 import { createOpenaiChat } from '@tanstack/ai-openai'
 import { systemPrompt } from '../../src/prompt'
-import '../screen-components'
+import { SCREEN_COMPONENTS } from '../screen-components'
 import { renderOnServer } from '../tool'
-import { ACTIONS, ACTION_NAMES, SOURCE_NAMES, describeSources, runAction, runQuery } from './data'
+import { ACTIONS, ACTION_NAMES, SOURCES, describeSources, runAction, runQuery } from './data'
 import { setting } from './env'
 
 const read = (req: IncomingMessage) =>
@@ -20,6 +20,13 @@ const read = (req: IncomingMessage) =>
 const json = (res: ServerResponse, status: number, body: unknown) => {
   res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body))
 }
+
+/** The screens the conversation has so far, from its messages. */
+const earlierCalls = (messages: any[] = []): unknown[] =>
+  messages
+    .flatMap((m) => m.parts ?? [])
+    .filter((p) => p.type === 'tool-call' && p.name === 'render_a2ui')
+    .map((p) => p.arguments)
 
 let adapter: ReturnType<typeof createOpenaiChat> | undefined
 
@@ -40,9 +47,10 @@ async function runChat(body: any, res: ServerResponse) {
         today: new Date().toISOString().slice(0, 10),
         locale: 'en-US',
         instructions: ACTIONS,
+        own: SCREEN_COMPONENTS,
       }),
     ],
-    tools: [renderOnServer(SOURCE_NAMES, ACTION_NAMES)],
+    tools: [renderOnServer(SOURCES, ACTION_NAMES, earlierCalls(body.messages))],
     reasoning: (setting('REASONING') ?? 'low') as never,
     promptCache: { key: 'vael-agent-a2ui' } as never,
     abortController: abort,

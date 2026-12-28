@@ -46,7 +46,7 @@
         <dt>{{ f.label }}</dt>
         <dd>
           <CellValue :value="f.value" :format="f.format" :currency="f.currency" />
-          <span v-if="f.day != null" class="a2-record-away">{{ away(f.day) }}</span>
+          <span v-if="f.day != null" class="a2-record-away">{{ ` ${away(f.day)}` }}</span>
         </dd>
       </div>
     </dl>

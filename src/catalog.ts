@@ -2,7 +2,7 @@
 // Built from the plain API definitions, not `basicCatalog`, which carries Google's Lit elements.
 import { Catalog } from '@a2ui/web_core/v1_0'
 import doc from './generated/vael-catalog.json'
-import { appComponents, withAppComponents } from './app'
+import { NONE, withOwn, type OwnEntries } from './app'
 import { buildCatalog } from './catalog-build'
 
 export { LAYOUT_NAMES } from './catalog-build'
@@ -20,17 +20,15 @@ export interface CatalogDocument {
   functions?: Record<string, object>
 }
 
-let built: { version: number; catalog: Catalog<any>; document: CatalogDocument } | null = null
-/** The full catalog document: vael-ui, vael-agent's parts and the app's components. */
-export function catalogDocument(): CatalogDocument {
-  return fullCatalog().document
-}
-/** The full catalog: validate tool calls with it on the server. Rebuilt when the app adds components. */
-export function fullCatalog(): { catalog: Catalog<any>; document: CatalogDocument } {
-  const { version } = appComponents()
-  if (built?.version !== version) {
-    const document = withAppComponents(doc) as CatalogDocument
-    built = { version, catalog: buildCatalog(document), document }
+const built = new WeakMap<object, { catalog: Catalog<any>; document: CatalogDocument }>()
+/** The full catalog: vael-ui, vael-agent's parts and the app's own components. Checks a call on the server. */
+export function fullCatalog(own: OwnEntries = NONE) {
+  let full = built.get(own)
+  if (!full) {
+    const document = withOwn(doc, own) as CatalogDocument
+    built.set(own, (full = { catalog: buildCatalog(document), document }))
   }
-  return built
+  return full
 }
+/** The full catalog's document. */
+export const catalogDocument = (own?: OwnEntries): CatalogDocument => fullCatalog(own).document

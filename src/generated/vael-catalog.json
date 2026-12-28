@@ -5269,10 +5269,6 @@
           "$ref": "common_types.json#/$defs/DynamicString",
           "description": "BCP-47 locale for dates, numbers and the week start inside, e.g. `'de-DE'`. Wins over `i18n`'s locale. Set it when you render on a server, or they follow the server's language."
         },
-        "global": {
-          "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "Writes the theme on `:root` instead of around the content, so `html`, `body` and anything outside it read the same tokens, in light and dark. For the one provider at the app's root."
-        },
         "colorScheme": {
           "type": "string",
           "enum": [
@@ -6171,7 +6167,7 @@
         },
         "horizontal": {
           "$ref": "common_types.json#/$defs/DynamicBoolean",
-          "description": "Bars across, for a ranking by name."
+          "description": "Bars across. Leave it out: bars turn by themselves when their names need the room."
         },
         "format": {
           "type": "string",
@@ -6196,7 +6192,7 @@
         },
         "height": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
-          "description": "Height in pixels. Default 240."
+          "description": "Height in pixels. Leave it out: 240, or taller for bars across."
         }
       },
       "required": [
@@ -6697,7 +6693,7 @@
     },
     "Compare": {
       "type": "object",
-      "description": "Two to four items side by side: plans, people, months, regions. What differs comes first, with numbers as bars; what is the same is said once across the columns. Items are rows of a query, grouped ones too.",
+      "description": "Two to four items side by side: plans, people, months, regions. What differs comes first, with numbers as bars; what is the same comes after. Items are rows of a query, grouped ones too.",
       "properties": {
         "weight": {
           "type": "number",
@@ -6778,6 +6774,59 @@
         "items",
         "title",
         "fields"
+      ],
+      "additionalProperties": false
+    },
+    "Ranking": {
+      "type": "object",
+      "description": "Who or what has the most: a ranked list with a bar, the exact figure and, for people, a face. Workload per person, busiest projects, top regions. split divides each bar, e.g. how much of it is late. It adds up, sorts and folds by itself.",
+      "properties": {
+        "weight": {
+          "type": "number",
+          "description": "Share of the free space in a Row or Column."
+        },
+        "items": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "One grouped query, e.g. {\"@path\": \"/byHost\"}."
+        },
+        "title": {
+          "type": "string",
+          "description": "What is ranked, e.g. \"host\". A field name, not a binding."
+        },
+        "value": {
+          "type": "string",
+          "description": "The figure, e.g. \"count\". A field name, not a binding."
+        },
+        "split": {
+          "type": "string",
+          "description": "A second groupBy field that divides each bar, e.g. \"status\". A field name, not a binding."
+        },
+        "none": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "What to call rows with no title, e.g. \"Unassigned\"."
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "number",
+            "currency",
+            "percent"
+          ],
+          "description": "How the figure is written."
+        },
+        "currency": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "ISO code when format is currency."
+        },
+        "onSelect": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Runs when a row is clicked; /event is the row."
+        }
+      },
+      "required": [
+        "items",
+        "title",
+        "value"
       ],
       "additionalProperties": false
     },

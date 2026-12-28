@@ -72,6 +72,15 @@ export const timeRange = (from: string, to: string) =>
 /** A length of days: "3 days". */
 export const daysText = (n: number) =>
   new Intl.NumberFormat(undefined, { style: 'unit', unit: 'day', unitDisplay: 'long' }).format(n)
+/** A stretch of days by its dates: "Tue, Dec 29", "Jan 2 – 8". */
+export function daysSpan(from: number, to: number): string {
+  if (from === to) return dayText(from, { weekday: 'short', month: 'short', day: 'numeric' })
+  return new Intl.DateTimeFormat(undefined, {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'UTC',
+  }).formatRange(from * DAY, to * DAY)
+}
 /** How far off a day is: "tomorrow", "in 5 days", "3 weeks ago". */
 export function away(days: number): string {
   const n = Math.abs(days)

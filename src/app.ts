@@ -1,64 +1,62 @@
 // An app's own components in the catalog: its timeline, its board, its booking row. The model picks them
 // like any vael-ui component, and the app's real component draws them, with everything it already does.
-// Call defineComponents in a file both the server and the page import; the page then passes the Vue
-// components to createScreen.
-import { action, bool, ids, num, oneOf, part, str, value } from './parts/props'
+// Each catalog keeps its own, so two assistants on one server never see each other's.
+import type { CatalogComponent, PropKind, PropOptions } from './defineCatalog'
+import { bool, ids, num, oneOf, part, ref, str, value } from './parts/props'
 
-/** The kinds of prop the model can set. Each takes a description the model reads. */
-export const prop = {
-  string: str,
-  number: num,
-  boolean: bool,
-  /** Any JSON value, or a binding: {"@path": "/view/space"}. */
-  value,
-  /** An action the component runs: an app action ({"event": …}) or a page function. */
-  action,
-  /** Child components, by id. */
-  children: ids,
-  oneOf,
-}
+/** An app's components as catalog entries, by name. */
+export type OwnEntries = Readonly<Record<string, ReturnType<typeof part>>>
+export const NONE: OwnEntries = {}
 
-export interface AppComponent {
-  /** What it shows and when to use it: the model reads this to pick it. */
-  description: string
-  props: Record<string, object>
-  required?: string[]
-}
-
-type Entry = ReturnType<typeof part>
-const defined: Record<string, Entry> = {}
-let version = 0
-
-/**
- * Adds the app's components to the catalog. Names must not clash with vael-ui's.
- * @example
- * defineComponents({
- *   SpaceTimeline: {
- *     description: "A space's bookings on a timeline; drag to reschedule.",
- *     props: { spaceId: prop.string('The space.') },
- *     required: ['spaceId'],
- *   },
- * })
- */
-export function defineComponents<const T extends Record<string, AppComponent>>(components: T): T {
-  for (const [name, c] of Object.entries(components)) {
-    if (!/^[A-Z][A-Za-z0-9]*$/.test(name))
-      throw new Error(`vael-agent: "${name}" must be a PascalCase component name.`)
-    defined[name] = part(c.description, c.props, c.required)
+const propSchema = (prop: PropKind | PropOptions): object => {
+  const options = (typeof prop === 'string' || Array.isArray(prop) ? { type: prop } : prop) as {
+    type: PropKind
+    description?: string
+    min?: number | string
+    max?: number | string
   }
-  version++
-  return components
+  const { type, description = '', min, max } = options
+  // What A2UI's own kinds can't say; the prompt and the check read these.
+  const limits = {
+    ...(min == null ? {} : { 'x-min': min }),
+    ...(max == null ? {} : { 'x-max': max }),
+  }
+  if (typeof type !== 'string') return oneOf([...type], description)
+  if (type === 'number') return { ...num(description), ...limits }
+  if (type === 'date') return { ...str(description), ...limits, 'x-date': true }
+  if (type === 'boolean') return bool(description)
+  if (type === 'value') return value(description)
+  if (type === 'action') return ref('Action', description)
+  if (type === 'children') return ids(description)
+  return str(description)
 }
 
-/** The app's entries, and a number that changes whenever they do (so catalogs know to rebuild). */
-export const appComponents = () => ({
-  entries: defined as Readonly<Record<string, Entry>>,
-  version,
-})
+const made = new WeakMap<object, OwnEntries>()
+/** The catalog entries of a catalog's `components`, made once. */
+export function ownEntries(components: Record<string, CatalogComponent>): OwnEntries {
+  let entries = made.get(components)
+  if (!entries) {
+    for (const name of Object.keys(components))
+      if (!/^[A-Z][A-Za-z0-9]*$/.test(name))
+        throw new Error(`vael-agent: "${name}" must be a PascalCase component name.`)
+    entries = Object.fromEntries(
+      Object.entries(components).map(([name, c]) => [
+        name,
+        part(
+          c.description,
+          Object.fromEntries(Object.entries(c.props).map(([p, k]) => [p, propSchema(k)])),
+          [...(c.required ?? [])],
+        ),
+      ]),
+    )
+    made.set(components, entries)
+  }
+  return entries
+}
 
 /** A catalog document with the app's components added. */
-export function withAppComponents<D extends { components: object }>(doc: D): D {
-  const names = Object.keys(defined).filter((n) => n in doc.components)
+export function withOwn<D extends { components: object }>(doc: D, own: OwnEntries): D {
+  const names = Object.keys(own).filter((n) => n in doc.components)
   if (names.length) throw new Error(`vael-agent: ${names.join(', ')} already in the catalog.`)
-  return { ...doc, components: { ...doc.components, ...defined } }
+  return { ...doc, components: { ...doc.components, ...own } }
 }

@@ -1,6 +1,11 @@
 <template>
   <Skeleton v-if="view.kind === 'pending'" class="a2-pending" />
-  <p v-else-if="view.kind === 'failed'" class="a2-failed" role="status">{{ view.message }}</p>
+  <p v-else-if="view.kind === 'failed'" class="a2-failed" role="status">
+    {{ view.message }}
+    <component :is="view.button" v-if="view.retry" size="sm" variant="outline" @click="view.retry"
+      >Try again</component
+    >
+  </p>
   <template v-else-if="view.kind === 'component'">
     <span v-if="view.trigger" class="a2-trigger" @click="openTrigger">
       <A2uiNode

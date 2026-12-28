@@ -2,7 +2,11 @@
   <div class="a2-stat">
     <p class="a2-stat-label">{{ label }}</p>
     <div class="a2-stat-line">
-      <p class="a2-stat-value"><AnimatedNumber :value="value ?? 0" :format="options" /></p>
+      <p class="a2-stat-value">
+        <AnimatedNumber v-if="value != null" :value="value" :format="options" /><template v-else
+          >—</template
+        >
+      </p>
       <svg
         v-if="points.length"
         class="a2-stat-trend"

@@ -34,7 +34,7 @@ const RENAME: Record<string, string> = { Column: 'TableColumn' }
 const NO_CHANGE =
   /^(Input|Textarea|ColorPicker|Resizable|Dialog|Drawer|Tour|CommandPalette|DataTable)$/
 const SKIP_PROP =
-  /^(as|ui|class|style|id|motion|teleportTo|beforeClose|forceMount|aria.*|loader.*|virtualize|filter)$/
+  /^(as|ui|class|style|id|motion|teleportTo|beforeClose|forceMount|aria.*|loader.*|virtualize|filter|global)$/
 
 const ref = (def: string, description?: string) => ({
   $ref: `common_types.json#/$defs/${def}`,

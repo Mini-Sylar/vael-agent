@@ -81,6 +81,10 @@
   display: contents;
 }
 .a2-failed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
   margin: 0;
   padding: 8px 12px;
   border: 1px dashed var(--ui-border);
@@ -775,7 +779,8 @@ button.a2-item:focus-visible {
 
 /* The ready-made views. They sit on the page itself, or in a Card on a dashboard. */
 .a2-page:has(
-  > .a2-page-body > :is(.a2-record, .a2-agenda, .a2-activity, .a2-compare, .a2-none):only-child
+  > .a2-page-body
+    > :is(.a2-record, .a2-agenda, .a2-activity, .a2-compare, .a2-ranking, .a2-none):only-child
 ) {
   box-sizing: border-box;
   inline-size: 100%;
@@ -949,6 +954,7 @@ button.a2-item:focus-visible {
 /* Agenda: one rail of days, its length the time between them. */
 .a2-agenda {
   --a2-rail: 48px;
+  container-type: inline-size;
   position: relative;
   margin: 0;
   padding: 0;
@@ -1012,6 +1018,33 @@ button.a2-item:focus-visible {
 }
 .a2-agenda-rows > .a2-item {
   min-block-size: 52px;
+}
+/* Its own tint over whatever is behind it, so a row's highlight never swallows it. */
+.a2-page :is(.a2-agenda, .a2-activity, .a2-ranking, .a2-person) .ui-avatar-frame {
+  background-color: color-mix(in oklab, var(--ui-text) 12%, transparent);
+}
+.a2-agenda-person {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.a2-agenda-name {
+  display: none;
+}
+@container (min-width: 600px) {
+  /* One width, so the faces line up. */
+  .a2-agenda-person {
+    inline-size: 150px;
+  }
+  .a2-agenda-name {
+    display: block;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--ui-text-muted);
+    font-size: 13px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 .a2-agenda-free {
   display: flex;
@@ -1234,50 +1267,170 @@ button.a2-happening:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 
-/* Compare */
+/* Ranking */
+.a2-ranking {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.a2-ranking-rows {
+  /* Text lines up with the title; the highlight reaches a little past it. */
+  margin: 0 -10px;
+  padding: 0;
+  list-style: none;
+}
+.a2-rank {
+  box-sizing: border-box;
+  display: grid;
+  grid-template: 'face name value' auto 'face bar bar' auto 'face parts parts' auto / auto minmax(
+      0,
+      1fr
+    ) auto;
+  align-items: center;
+  row-gap: 5px;
+  inline-size: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: var(--ui-radius, 8px);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.a2-rank {
+  cursor: pointer;
+}
+button.a2-rank:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: -2px;
+}
+.a2-rank-face {
+  grid-area: face;
+  margin-inline-end: 12px;
+}
+/* Nobody: the place for a face, left open. */
+.a2-rank-face.is-none {
+  box-sizing: border-box;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 1.5px dashed var(--ui-border-strong, var(--ui-text-muted));
+  border-radius: 50%;
+}
+.a2-rank-name {
+  grid-area: name;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.a2-rank.is-none .a2-rank-name {
+  color: var(--ui-text-muted);
+}
+.a2-rank-value {
+  grid-area: value;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.a2-rank-bar {
+  grid-area: bar;
+  display: flex;
+  gap: 2px;
+  block-size: 8px;
+  min-inline-size: 4px;
+}
+.a2-rank-bar > span {
+  min-inline-size: 3px;
+  border-radius: 2px;
+  background: var(--a2-part, var(--ui-primary));
+}
+.a2-rank-parts {
+  grid-area: parts;
+  color: var(--ui-text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.a2-ranking .a2-activity-kinds li::before {
+  background: var(--a2-part);
+}
+.a2-ranking-more {
+  align-self: start;
+}
+@container (min-width: 600px) {
+  .a2-rank {
+    grid-template: 'face name bar value' auto 'face parts bar value' auto / auto 200px minmax(
+        0,
+        1fr
+      ) var(--a2-value);
+    row-gap: 0;
+  }
+  .a2-rank-bar {
+    block-size: 12px;
+    margin-inline: 16px;
+  }
+  .a2-rank-name:not(:has(~ .a2-rank-parts)) {
+    grid-row: 1 / -1;
+  }
+}
+
+/* Compare: a row's label over its values, or in a column of its own when there is room. */
 .a2-compare {
+  container-type: inline-size;
   overflow-x: auto;
 }
-.a2-compare table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
+.a2-compare :is(table, thead, tbody) {
+  display: block;
+}
+.a2-compare tr {
+  display: grid;
+  grid-template-columns: repeat(var(--a2-columns), minmax(0, 1fr));
+  column-gap: 20px;
 }
 .a2-compare :is(th, td) {
+  min-inline-size: 0;
   padding: 0;
-  /* On the last column too: bars only compare in columns of one width. */
-  padding-inline-end: 20px;
-  text-align: start;
-  vertical-align: top;
-}
-.a2-compare thead th {
-  padding-block-end: 16px;
   font-weight: 400;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+.a2-compare thead tr {
+  padding-block-end: 16px;
 }
 .a2-compare-title {
   display: block;
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
   letter-spacing: -0.01em;
-  line-height: 1.25;
-  overflow-wrap: anywhere;
+  line-height: 1.3;
   text-wrap: balance;
 }
 .a2-compare-description {
+  display: block;
+  margin-block-start: 2px;
   color: var(--ui-text-muted);
 }
-.a2-compare tbody {
+.a2-compare tbody tr {
+  row-gap: 2px;
+  padding-block: 12px;
   border-block-start: 1px solid var(--ui-border);
 }
 .a2-compare tbody th {
-  padding-block: 12px 2px;
+  grid-column: 1 / -1;
   color: var(--ui-text-muted);
   font-size: 13px;
-  font-weight: 400;
 }
-.a2-compare tbody td {
-  padding-block-end: 14px;
-  overflow-wrap: anywhere;
+@container (min-width: 600px) {
+  .a2-compare tr {
+    grid-template-columns: 112px repeat(var(--a2-columns), minmax(0, 1fr));
+  }
+  .a2-compare thead th:first-child {
+    grid-column-start: 2;
+  }
+  .a2-compare tbody tr {
+    align-items: baseline;
+  }
+  .a2-compare tbody th {
+    grid-column: auto;
+  }
 }
 .a2-compare td > .is-number {
   font-size: 20px;
@@ -1286,6 +1439,11 @@ button.a2-happening:focus-visible {
 }
 .a2-compare .is-best > .is-number {
   font-weight: 650;
+}
+.a2-compare-away {
+  margin-inline-start: 4px;
+  color: var(--ui-text-muted);
+  font-size: 13px;
 }
 .a2-compare-bar {
   display: block;
@@ -1303,8 +1461,9 @@ button.a2-happening:focus-visible {
 .a2-compare .is-best .a2-compare-bar > span {
   background: var(--ui-primary);
 }
-/* The same everywhere: one value, across every column. */
-.a2-compare .is-same td > .is-number {
+/* The same everywhere: there to read, not to weigh. */
+.a2-compare .is-same td > .a2-cell {
+  color: var(--ui-text-muted);
   font-size: inherit;
   font-weight: 400;
   letter-spacing: normal;

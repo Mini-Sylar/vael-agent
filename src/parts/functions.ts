@@ -1,5 +1,5 @@
 // What the catalog functions in ./schema do. Arguments arrive resolved (bindings read, nested calls run).
-type Row = Record<string, unknown>
+import { matches as passes, type Row } from '../data'
 
 const DAY = 864e5
 const DATE = /^\d{4}-\d{2}-\d{2}/
@@ -19,15 +19,7 @@ const asDate = (ms: number, like: unknown) =>
 
 const rows = (v: unknown): Row[] => (Array.isArray(v) ? (v as Row[]) : [])
 const matches = (row: Row, where: unknown) =>
-  !where ||
-  typeof where !== 'object' ||
-  Object.entries(where as Row).every(([k, want]) =>
-    want == null || want === ''
-      ? true
-      : Array.isArray(want)
-        ? want.includes(row[k])
-        : String(row[k]) === String(want),
-  )
+  !where || typeof where !== 'object' || passes(row, where as Row)
 
 /** The data model of the component that ran the function: setValue writes through it. */
 export interface PartContext {

@@ -1,11 +1,12 @@
 // One screen's state on the page: its components by id and its data, both on Vue refs. The model
 // writes A2UI messages and the server checks them with the A2UI library; this draws what arrives,
 // so it is forgiving: a prop the catalog doesn't have is left out and the rest still shows.
-import { shallowRef, type ShallowRef } from 'vue'
+import { shallowReactive, shallowRef, type ShallowRef } from 'vue'
 import { DataModel } from './data-model'
 import { BASIC_FUNCTIONS, asText, isTrue, parseTemplate, type Json } from './functions'
-import { shapes } from './catalog'
+import { kitOf, type Kit } from './catalog'
 import { PART_IMPLEMENTATIONS } from '../parts/functions'
+import { BY_ITSELF, PICTURES, isHere, plainItems } from '../safe'
 
 export interface ScreenComponent {
   id: string
@@ -23,10 +24,18 @@ export interface ScreenAction {
 }
 
 /** Rows drawn from one template, at most. */
-const MAX_ITEMS = 10_000
+const MAX_ITEMS = 500
 const join = (base: string, path: string) => `${base === '/' ? '' : base}/${path}`
 const isTemplate = (v: Json): v is { componentId: string; path: string } =>
   !!v && typeof v === 'object' && typeof v.componentId === 'string'
+
+/** Every path a value reads, at any depth: its bindings and its templates' lists. */
+export function pathsIn(v: Json): string[] {
+  if (v === null || typeof v !== 'object') return []
+  if (typeof v['@path'] === 'string') return [v['@path']]
+  if (isTemplate(v)) return [v.path]
+  return Object.values(v).flatMap(pathsIn)
+}
 
 const live = new WeakMap<object, boolean>()
 /** Whether a value holds a binding or a call, at any depth. */
@@ -43,13 +52,50 @@ export function isLive(v: Json): boolean {
 }
 const templates = new WeakMap<object, Json[]>()
 
+export interface SurfaceOptions {
+  kit?: Kit
+  /** Loads the query at a path again. */
+  reload?: (path: string) => void
+  /** Whether an address is one the app's rows hold. */
+  holds?: (url: string) => boolean
+}
+
 export class Surface {
   data = new DataModel()
   private components = new Map<string, ShallowRef<ScreenComponent | null>>()
   constructor(
     public id: string,
     private act: (action: ScreenAction) => void,
-  ) {}
+    private options: SurfaceOptions = {},
+  ) {
+    this.kit = options.kit ?? kitOf()
+  }
+  readonly kit: Kit
+  reload(path: string) {
+    this.options.reload?.(path)
+  }
+
+  /**
+   * An address the screen may load or open. One the model wrote may stay on this site; another site's
+   * must be in the app's rows, or a picture could carry them away in its address.
+   */
+  private allows(url: unknown) {
+    return typeof url === 'string' && (isHere(url) || !!this.options.holds?.(url.trim()))
+  }
+
+  /** Queries with nothing to show yet, by path: still loading, or failed. */
+  readonly waiting = shallowReactive(new Map<string, 'loading' | 'failed'>())
+  /** What a component that reads these paths waits for; a failure counts before a load. */
+  waitsFor(paths: readonly string[]) {
+    let found: { path: string; state: 'loading' | 'failed' } | null = null
+    if (paths.length)
+      for (const [path, state] of this.waiting)
+        if (paths.some((p) => p === path || p.startsWith(`${path}/`))) {
+          found = { path, state }
+          if (state === 'failed') break
+        }
+    return found
+  }
 
   /** The component with this id, tracked: null until it arrives. */
   component(id: string) {
@@ -59,7 +105,7 @@ export class Surface {
   }
   /** Adds or replaces a component. False when it can't be drawn: an unknown name, or one inside itself. */
   put({ id, component: type, ...props }: Record<string, Json>) {
-    if (!shapes()[type] || this.loops(id, type, props)) return false
+    if (!this.kit.shape(type) || this.loops(id, type, props)) return false
     this.component(id).value = { id, type, props }
     return true
   }
@@ -69,7 +115,7 @@ export class Surface {
 
   /** The ids a component always draws. A template over its own item's data ends with the data. */
   private childIds(type: string, props: Record<string, Json>): string[] {
-    const { child = [], children = [] } = shapes()[type] ?? {}
+    const { child = [], children = [] } = this.kit.shape(type) ?? {}
     return [...child, ...children].flatMap((k) => {
       const v = props[k]
       if (isTemplate(v)) return String(v.path).startsWith('/') ? [v.componentId] : []
@@ -119,6 +165,9 @@ export class Surface {
         return parts.map((p) => asText(this.resolve(p, base))).join('')
       }
       const args = this.resolve(raw, base)
+      // A link the person can read in full may go anywhere; one made from data stays here.
+      if (name === 'openUrl' && isLive(raw.url) && !this.allows(args.url))
+        throw new Error("an address made from the screen's data can't go to another site")
       const own = Object.hasOwn(PART_IMPLEMENTATIONS, name)
       if (!own && !Object.hasOwn(BASIC_FUNCTIONS, name)) throw new Error('no such function')
       return own
@@ -133,7 +182,9 @@ export class Surface {
   }
 
   /** What an action does when it runs: a page function, or an event for the app. */
-  run(action: Json, base: string) {
+  run(action: Json, base: string, on = 'onClick') {
+    if (BY_ITSELF.test(on) && (action?.event || action?.functionCall?.['@call'] === 'openUrl'))
+      return console.warn(`[vael-agent] ${on} can't run an action: nobody pressed anything.`)
     if (action?.functionCall) this.resolve(action.functionCall, base)
     else if (action?.event?.name)
       this.act({
@@ -147,7 +198,7 @@ export class Surface {
    * plain values), and a function that reads the rest, tracked.
    */
   bind(c: ScreenComponent, base: string) {
-    const shape = shapes()[c.type]!
+    const shape = this.kit.shape(c.type)!
     const fixed: Record<string, unknown> = {}
     const reads: [string, () => unknown][] = []
     const plain = (k: string, map = (v: unknown) => v) => {
@@ -160,10 +211,16 @@ export class Surface {
         fixed[`set${k[0]!.toUpperCase()}${k.slice(1)}`] = (x: unknown) => this.data.set(to, x)
       }
     }
-    shape.value.forEach((k) => plain(k))
+    const safe = (k: string) => {
+      if (PICTURES[c.type] === k) return (v: unknown) => (this.allows(v) ? v : undefined)
+      const items = k === 'items' || (c.type === 'Progress' && k === 'value')
+      return items && !this.kit.own(c.type) ? plainItems : undefined
+    }
+    shape.value.forEach((k) => plain(k, safe(k)))
     shape.boolean?.forEach((k) => plain(k, isTrue))
     for (const k of shape.action ?? [])
-      if (c.props[k] && typeof c.props[k] === 'object') fixed[k] = () => this.run(c.props[k], base)
+      if (c.props[k] && typeof c.props[k] === 'object')
+        fixed[k] = () => this.run(c.props[k], base, k)
     for (const k of shape.child ?? []) if (c.props[k] != null) fixed[k] = c.props[k]
     for (const k of shape.children ?? []) {
       const v = c.props[k]

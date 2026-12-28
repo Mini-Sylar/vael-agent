@@ -25,7 +25,7 @@ export interface Field extends Format {
 
 const isItem = (v: unknown): v is Item => !!v && typeof v === 'object' && !Array.isArray(v)
 export const itemsOf = (v: unknown): Item[] =>
-  Array.isArray(v) ? v.filter(isItem) : isItem(v) ? [v] : []
+  Array.isArray(v) ? v.slice(0, 500).filter(isItem) : isItem(v) ? [v] : []
 
 /** A field of the item by name; text that names no field is shown as it is. */
 export function pick(item: Item | undefined, name: string | undefined): unknown {
@@ -43,6 +43,10 @@ export const keyOf = (item: Item, i: number) => String(item.id ?? item.key ?? i)
 /** "assignedTo" as "Assigned to". */
 const labelOf = (field: string) =>
   words(field.replace(/([a-z\d])([A-Z])/g, (_, a: string, b: string) => `${a} ${b.toLowerCase()}`))
+// A person's name drawn with a face even when the model didn't say it is one.
+const PERSON =
+  /^(assignee|owner|host|author|reviewer|lead|manager|creator|person|member|assigned_?to|created_?by|requested_?by|completed_?by)(_?name)?$/i
+export const isPerson = (field = '') => PERSON.test(field)
 /** The fields to show: the ones named, or all but ids and what the view already shows. */
 export function fieldsOf(fields: unknown, items: Item[], shown: (string | undefined)[]): Field[] {
   const named = (Array.isArray(fields) ? fields : [])
@@ -55,7 +59,11 @@ export function fieldsOf(fields: unknown, items: Item[], shown: (string | undefi
     : Object.entries(items[0] ?? {})
         .filter(([k, v]) => !shown.includes(k) && !/(^id|Id|_id)$/.test(k) && typeof v !== 'object')
         .map(([field]): Field => ({ field }))
-  return list.map((f) => ({ ...f, label: f.label || labelOf(f.field) }))
+  return list.map((f) => ({
+    ...f,
+    label: f.label || labelOf(f.field),
+    format: f.format ?? (isPerson(f.field) ? 'person' : undefined),
+  }))
 }
 
 /* Record: each fact set by what it is. */
@@ -126,6 +134,8 @@ export interface AgendaDay {
   month: boolean
   /** Free days before it. */
   free: number
+  /** The first of them. */
+  freeFrom: number
   rows: AgendaRow[]
 }
 export function agendaDays(items: Item[], f: AgendaFields): AgendaDay[] {
@@ -178,6 +188,7 @@ export function agendaDays(items: Item[], f: AgendaFields): AgendaDay[] {
       past: day < now,
       month: before == null || month(before) !== month(day),
       free,
+      freeFrom: day - free,
       rows: (byDay.get(day) ?? []).sort((a, b) => a.at.localeCompare(b.at)).map((x) => x.row),
     }
   })
@@ -190,6 +201,7 @@ export function agendaDays(items: Item[], f: AgendaFields): AgendaDay[] {
       past: false,
       month: false,
       free: 0,
+      freeFrom: 0,
       rows: undated.map((x) => x.row),
     })
   return out
@@ -323,7 +335,7 @@ function pulseOf(all: { day: number; label: string }[], labels: string[]) {
   return { pulse, peak: Math.max(...pulse.map((b) => b.total)) }
 }
 
-/* Compare: what differs first, value by value; what is the same once, across every column. */
+/* Compare: what differs first; what is the same after it, quieter. */
 
 export interface ComparedValue extends Reading {
   value: unknown
@@ -331,6 +343,8 @@ export interface ComparedValue extends Reading {
   /** A number's share of the largest in its row. */
   share: number | null
   best: boolean
+  /** A date's distance from today. */
+  day?: number
 }
 export interface ComparedRow {
   field: Field
@@ -360,6 +374,7 @@ export function compareRows(items: Item[], fields: Field[]): ComparedRow[] {
       share:
         typeof value === 'number' && top > 0 && numbers.length > 1 ? Math.abs(value) / top : null,
       best: best != null && value === best,
+      ...(isDate(value) && { day: dayOf(value) - today() }),
     }))
     return {
       field,
@@ -367,7 +382,64 @@ export function compareRows(items: Item[], fields: Field[]): ComparedRow[] {
       values,
     }
   })
-  return [...rows.filter((r) => !r.same), ...rows.filter((r) => r.same)]
+  // Empty in every column says nothing.
+  const told = rows.filter((r) => r.values.some((v) => v.value != null && v.value !== ''))
+  return [...told.filter((r) => !r.same), ...told.filter((r) => r.same)]
+}
+
+/* Ranking: the most first, each bar divided by what it is made of. */
+
+export interface RankPart {
+  key: string
+  label: string
+  tone: Tone
+  value: number
+}
+export interface Ranked {
+  key: string
+  item: Item
+  /** Empty for rows that have no title. */
+  title: string
+  value: number
+  parts: RankPart[]
+}
+const URGENCY: Tone[] = ['danger', 'warning', 'info', 'success', 'muted']
+export function rankingOf(
+  items: Item[],
+  f: { title?: string; value?: string; split?: string },
+): { rows: Ranked[]; parts: RankPart[]; peak: number } {
+  const rows = new Map<string, Ranked>()
+  const totals = new Map<string, RankPart>()
+  const add = (to: RankPart[], part: RankPart) => {
+    const had = to.find((p) => p.key === part.key)
+    if (had) had.value += part.value
+    else to.push({ ...part })
+  }
+  for (const item of items) {
+    const value = Number(f.value ? item[f.value] : 0)
+    if (!Number.isFinite(value) || !value) continue
+    const title = textOf(item, f.title)
+    const row = rows.get(title) ?? { key: title, item, title, value: 0, parts: [] }
+    rows.set(title, row)
+    row.value += value
+    if (!f.split) continue
+    const code = pick(item, f.split)
+    const key = String(code ?? '')
+    const part = { key, label: read(code).text, tone: toneOf(key), value }
+    add(row.parts, part)
+    if (!totals.has(key)) totals.set(key, { ...part, value: 0 })
+    totals.get(key)!.value += value
+  }
+  // What needs a hand sits at the start of every bar, where lengths compare.
+  const parts = [...totals.values()].sort(
+    (a, b) => URGENCY.indexOf(a.tone) - URGENCY.indexOf(b.tone) || b.value - a.value,
+  )
+  const place = new Map(parts.map((p, i) => [p.key, i]))
+  const list = [...rows.values()]
+  for (const r of list) r.parts.sort((a, b) => place.get(a.key)! - place.get(b.key)!)
+  // Rows that belong to nobody aren't in the race: last, whatever they add up to.
+  list.sort((a, b) => Number(!a.title) - Number(!b.title) || b.value - a.value)
+  return { rows: list, parts, peak: Math.max(0, ...list.map((r) => Math.abs(r.value))) }
 }
 
 /** A small line through a list's values: "x,y" points in a 100 × 100 box, or none for under three. */

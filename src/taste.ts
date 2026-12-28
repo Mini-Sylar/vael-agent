@@ -155,9 +155,9 @@ export function tasteErrors(
       )
 
   // The ready-made views read fields by name; a binding there is a value, so every row shows the same.
-  const NAMED = /^(date|end|start|title|description|status|person|kind|before|after)$/
+  const NAMED = /^(date|end|start|title|description|status|person|kind|before|after|value|split)$/
   for (const c of list)
-    if (/^(Record|Agenda|Activity|Compare)$/.test(c.component)) {
+    if (/^(Record|Agenda|Activity|Compare|Ranking)$/.test(c.component)) {
       for (const [k, v] of Object.entries(c))
         if (NAMED.test(k) && v != null && typeof v !== 'string')
           errors.push(

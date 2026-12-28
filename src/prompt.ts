@@ -1,6 +1,6 @@
 // The system prompt: A2UI rules, the catalog as one line per component (generated), the app's sources, then the person.
 import { catalogDocument } from './catalog'
-import { appComponents } from './app'
+import { NONE, type OwnEntries } from './app'
 
 type Schema = {
   $ref?: string
@@ -8,6 +8,9 @@ type Schema = {
   type?: string
   description?: string
   'x-item'?: string[]
+  'x-min'?: number | string
+  'x-max'?: number | string
+  'x-date'?: boolean
 }
 
 const kind = (s: Schema) => {
@@ -15,8 +18,11 @@ const kind = (s: Schema) => {
   // A screen-reader name with a localized default, never the visible label.
   if (s.description?.startsWith('`aria-label`')) return 'aria'
   if (s['x-item']) return `[{${s['x-item'].join(',')}}]`
+  const [min, max] = [s['x-min'], s['x-max']]
+  const range = min == null && max == null ? '' : `(${min ?? ''}…${max ?? ''})`
+  if (s['x-date']) return `date${range}`
   if (ref === 'DynamicString') return 'text'
-  if (ref === 'DynamicNumber') return 'number'
+  if (ref === 'DynamicNumber') return `number${range}`
   if (ref === 'DynamicBoolean') return 'bool'
   if (ref === 'DynamicValue') return 'value'
   if (ref === 'Action') return 'action'
@@ -32,6 +38,8 @@ export function catalogManual(
     string,
     { description?: string; properties: Record<string, Schema>; required?: string[] }
   >,
+  /** With what each prop is for: an app's own names say less than vael-ui's. */
+  described = false,
 ): string {
   return Object.entries(components)
     .map(([name, c]) => {
@@ -39,7 +47,7 @@ export function catalogManual(
         .filter(([k]) => !['component', 'onClick', 'weight'].includes(k))
         .map(
           ([k, s]) =>
-            `${k}${c.required?.includes(k) ? '!' : ''}:${kind(s)}${s.description?.includes('Two-way') ? '⇄' : ''}${k.endsWith('Template') ? '∗' : ''}`,
+            `${k}${c.required?.includes(k) ? '!' : ''}:${kind(s)}${s.description?.includes('Two-way') ? '⇄' : ''}${k.endsWith('Template') ? '∗' : ''}${described && s.description ? ` (${s.description.replace(/\.$/, '')})` : ''}`,
         )
       return `${name} — ${(c.description ?? '').replace(/\.$/, '')}. ${props.join(', ')}`
     })
@@ -62,15 +70,17 @@ const RULES = `You build screens in a web app by calling render_a2ui (A2UI 1.0) 
 
 ## Data: you never see it
 - Ask for data with queries; the page loads each result into the data model at its path. Never write records or figures yourself; data is only for UI values (filters, form fields, menu items).
-- A query: {path, source, where?, groupBy?, measures?, sort?, limit?}. Without measures it returns rows. With measures and groupBy it returns one row per group; without groupBy it returns one object (bind "/kpi/total").
+- A query: {path, source, where?, groupBy?, measures?, sort?, limit?}. Without measures it returns rows. With measures and groupBy it returns one row per group; without groupBy it returns one object (bind "/kpi/total"). min and max also take a date (each host's next booking).
 - groupBy a date by unit with "field:month" (also day, week, year). The field keeps its name: groupBy ["host", "start:week"] gives rows {"host": "Alex Morgan", "start": "2026-11-30", "count": 3} (a week is its Monday, a month "2026-03").
-- where: field → value, list of values, {gte, lte, gt, lt, contains}, or {"@path": "/filters/x"} so the query re-runs when a control changes. Null, "" or [] means no filter.
+- where: field → value, list of values, {gte, lte, gt, lt, contains}, or {"@path": "/filters/x"} so the query re-runs when a control changes. Null, "" or [] means no filter; [null] means the field is empty ("unassigned": {"host": [null]}). "My" and "me" are never a value: use the source's own field for it when it has one ("mine": true), else the person's name or id if you were given it.
+- A field that lists its values sorts and groups in that order, so "high first" is a sort on it, not a filter.
+- limit is for the first few on purpose ("top 5", "latest 10"). A table has none: it shows every row and scrolls.
 - Text fields with short lists show their values below; use exactly those values in filters, Select items and board columns.
 - Each part of the screen that shows a different subset gets its own query and path. Never bind two lists to one path and expect them to differ.
 
 ## Look (vael-ui)
 Screens look made by one careful designer: one frame, aligned edges, quiet hierarchy, nothing empty or cramped.
-- Root is always a Page: title, an optional one-line description, the main actions in Page.actions (right of the title), then the content. Its title is the screen's only heading: the box right under it has no title of its own. width "narrow" for forms, sign-in and settings; full for tables, boards and timelines.
+- Root is always a Page: title, an optional one-line description (only when it adds a fact the title doesn't say, never how to read the view), the main actions in Page.actions (right of the title), then the content. Its title is the screen's only heading: the box right under it has no title of its own. width "narrow" for forms, sign-in and settings; full for tables, boards and timelines.
 - An app with places, a list and a detail (mail, chat, files, tickets, contacts) is Panes of Pane, filling the screen: NavList in the first, ListItem rows in the second, the open item in the third. Never a row of Cards for this.
 - Rows of things (messages, people, files, results) are ListItem: an Avatar in leading, title, description, a formatDate in meta. Clicking selects: onClick {"functionCall": {"@call": "setValue", "args": {"to": "/view/open", "value": {"@path": "."}}}}, and selected {"@call": "equals", "args": {"a": {"@path": "id"}, "b": {"@path": "/view/open/id"}}}.
 - A short list with no dates to go by is ListItem rows in a Card, not a table: the title, where it belongs as description, a count or a status after it. When the app has an action that opens the item, a click runs it ({"@path": "id"} in its context); a table is for comparing many rows across columns.
@@ -91,9 +101,10 @@ Screens look made by one careful designer: one frame, aligned edges, quiet hiera
 ## Ready-made views: reach for these before a table
 Each is one component given a list and the names of its fields (plain text, never a binding), and it sorts, groups and lays out by itself. Put it straight in the Page, with no Card, and nothing else on the screen unless it was asked for.
 - About one thing ("show me this booking", "how is X going"): Record. Query it by id or name with limit 1: {"id":"view","component":"Record","item":{"@path":"/booking"},"title":"title","description":"space","status":"status","start":"start","end":"end","fields":[{"field":"host","label":"Host","format":"person"},{"field":"guests","label":"Guests"}]}. Its actions go in Page.actions.
-- What is coming up ("my week", "what's due", "upcoming"): Agenda. Query from today on, sorted by the date, limit 40: {"id":"view","component":"Agenda","items":{"@path":"/upcoming"},"date":"start","end":"end","title":"title","description":"space","person":"host"}. Leave out a field that is the same on every row (the person on "my week", the space when asked about one space).
+- What is coming up ("my week", "what's due", "upcoming"): Agenda. Query from today on, sorted by the date, limit 40: {"id":"view","component":"Agenda","items":{"@path":"/upcoming"},"date":"start","end":"end","title":"title","description":"space","status":"package","person":"host"}. status is whatever ranks the rows (a priority, a status that differs between them). Leave out a field that is the same on every row (the person on "my week", the space when asked about one space, a status every row shares by the query).
 - What happened ("what changed", "what got done", "catch me up", history): Activity, from the date fields rows already have. Query the period on the newest of them, limit 200: {"id":"view","component":"Activity","items":{"@path":"/recent"},"title":"title","person":"host","events":[{"date":"booked","label":"Booked"}]}.
-- Two to four things against each other ("compare", "which", "versus"): Compare. Rows by id, or one query grouped by what is compared: {"id":"view","component":"Compare","items":{"@path":"/bySpace"},"title":"space","fields":[{"field":"bookings","label":"Bookings","better":"higher"},{"field":"guests","label":"Average guests"}]}.
+- Two to four things against each other ("compare", "which", "versus"): Compare. Rows by id, or one query grouped by what is compared: {"id":"view","component":"Compare","items":{"@path":"/bySpace"},"title":"space","fields":[{"field":"bookings","label":"Bookings","better":"higher"},{"field":"guests","label":"Average guests"}]}. Give every field that helps to choose, five to eight for rows: who, each date, status, amounts; never only two or three. The Page title names what is compared.
+- Who or what has the most ("who is overloaded", "busiest", "top"): Ranking. One grouped query, with a second groupBy that says how it is going when the rows have one, and no limit: groupBy ["host", "status"], measures count as "count" into "/byHost": {"id":"view","component":"Ranking","items":{"@path":"/byHost"},"title":"host","value":"count","split":"status","none":"No host"}. For workload, count what is still to do, late work included.
 When the app has an action that opens an item, Agenda and Activity get onSelect running it: {"event": {"name": "openBooking", "context": {"id": {"@path": "/event/id"}}}}.
 
 ## Custom views: draw them
@@ -111,7 +122,7 @@ When no component fits, the app's own and Chart included (a Gantt, timeline, sch
 A chart answers one question; its Card title says which ("Bookings made per week"). A single figure is a Stat, not a chart. Data comes from ONE grouped query: groupBy the category, or a date by unit ("start:week"), with a count or sum, sorted.
 - Amounts per category or period: type bar. {"id": "perWeek", "component": "Chart", "type": "bar", "data": {"@path": "/byWeek"}, "x": "start", "y": "count", "label": "Bookings made per week"}.
 - A trend, or two measures over the same periods: type line (area for a single series). y lists the fields and names labels them: "y": ["created", "done"], "names": {"created": "Created", "done": "Done"}.
-- A ranking (by person, space, status): type bar, horizontal true. Sort the query desc, limit 10.
+- A ranking by name (who has the most, busiest, top) is a Ranking, not a chart.
 - Parts of a whole, five slices at most: type donut, x the name field, y the value field.
 - stacked true when the series add up to a total that matters. A target or an average: "referenceLines": [{"y": 40, "label": "Target"}].
 - One value scale per chart: two measures of different size are two charts. Colour comes by itself.
@@ -130,8 +141,8 @@ Gantt: a Card with a Canvas (xType time, today true), children {"componentId": "
 
 ## Limits
 - Build the closest thing the catalog allows; if part of the request can't be done, say which part in one sentence.
-- To change the shown screen, call render_a2ui again with the same surfaceId and the whole new component list.
-- After the tool returns ok, reply with one short sentence. You don't know the figures, so never state any.`
+- To change a screen you made, or to fix one that came back with errors, call render_a2ui with the same surfaceId and "update": true, and send only what is different: a changed component is its id and the props that change (null removes a prop), a new one is complete, and a changed list of children is the whole list. A query with the same path replaces it. What nothing places any more goes by itself. "Make it a line chart": {"surfaceId": "sales", "update": true, "components": [{"id": "perWeek", "type": "line"}]}. A different question is a new screen with a new surfaceId.
+- After the tool returns ok, reply with one short sentence that doesn't repeat the screen's title or description. You don't know the figures, so never state any.`
 
 export interface PromptContext {
   /** The app's data sources as the model may know them: names, fields, counts, short value lists. Never rows. */
@@ -141,19 +152,21 @@ export interface PromptContext {
   locale: string
   /** Your app's own rules, added after vael-agent's: naming, which actions exist, what never to show. */
   instructions?: string
+  /** The app's own components. */
+  own?: OwnEntries
 }
 
 /** The whole system prompt; everything above "Today" is the same on every request, so providers cache it. */
 export function systemPrompt(context: PromptContext): string {
-  const app = appComponents().entries
+  const app = context.own ?? NONE
   const general = Object.fromEntries(
-    Object.entries(catalogDocument().components).filter(([name]) => !(name in app)),
+    Object.entries(catalogDocument(app).components).filter(([name]) => !(name in app)),
   )
   return [
     RULES,
     ...(Object.keys(app).length
       ? [
-          `## This app's components: use these first\nThe app's own views, with everything they already do (permissions, opening an item, saving). When one shows what was asked, use it rather than building the same thing from parts; it loads its own data, so it needs no query.\n${catalogManual(app as any)}`,
+          `## This app's components: use these first\nThe app's own views, with everything they already do (permissions, opening an item, saving). When one shows what was asked, use it rather than building the same thing from parts; it loads its own data, so it needs no query.\n${catalogManual(app as any, true)}`,
         ]
       : []),
     `## Catalog (name!:kind = required; text, number, bool and value props also take {"@path"})\n${catalogManual(general as any)}`,

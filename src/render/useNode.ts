@@ -12,10 +12,10 @@ import {
   type Component,
   type InjectionKey,
 } from 'vue'
-import { registry, shapes } from './catalog'
+import { tell } from '../devtools'
 import { groupHandle } from './groups'
 import { BASE_PATH } from './keys'
-import type { ChildRef, Surface } from './surface'
+import { pathsIn, type ChildRef, type Surface } from './surface'
 import { columnDigits, isCode, words } from './text'
 
 export interface Child {
@@ -36,7 +36,7 @@ export interface SlotView {
 }
 export type NodeView =
   | { kind: 'pending' }
-  | { kind: 'failed'; message: string }
+  | { kind: 'failed'; message: string; retry?: () => void; button?: Component }
   | { kind: 'none' }
   | {
       kind: 'component'
@@ -60,6 +60,19 @@ export function onRenderError(listener: (e: RenderError) => void) {
 }
 /** A table's rows, for its columns to see what they hold. */
 const ROWS: InjectionKey<() => unknown> = Symbol('a2-rows')
+/** The props that hold a part's data: without it, the part says it is loading or failed, not that it is empty. */
+const HOLDS: Record<string, string> = {
+  DataTable: 'data',
+  Chart: 'data',
+  Sortable: 'items',
+  Record: 'item',
+  Agenda: 'items',
+  Activity: 'items',
+  Compare: 'items',
+  Ranking: 'items',
+  Stat: 'value',
+  Show: 'when',
+}
 const NUMERIC = { th: 'a2-number', td: 'a2-number' }
 
 const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/
@@ -91,11 +104,26 @@ function pathOf(root: unknown, target: object, at = ''): string | null {
   if (!root || typeof root !== 'object') return null
   for (const [k, v] of Object.entries(root)) {
     if (v && typeof v === 'object') {
-      const found = pathOf(v, target, `${at}/${k}`)
+      const found = pathOf(v, target, `${at}/${k.replace(/~/g, '~0').replace(/\//g, '~1')}`)
       if (found) return found
     }
   }
   return null
+}
+
+/** Where each row was last found. One look finds a whole list, so a long table isn't searched per cell. */
+const found = new WeakMap<object, string>()
+function rowPath(data: Surface['data'], row: object): string | null {
+  const known = found.get(row)
+  if (known && data.get(known) === row) return known
+  const path = pathOf(data.get('/'), row)
+  if (!path) return null
+  const list = path.slice(0, path.lastIndexOf('/')) || '/'
+  const rows = data.get(list)
+  if (!Array.isArray(rows)) return path
+  rows.forEach((r, i) => r && typeof r === 'object' && found.set(r, `${list}/${i}`))
+  // The same row twice in one list: both draw the same values.
+  return found.get(row) ?? path
 }
 
 export interface NodeProps {
@@ -124,6 +152,7 @@ export function useNode(props: NodeProps) {
   onErrorCaptured((e) => {
     const message = String((e as Error)?.message ?? e)
     failed.value = `${type.value ?? 'Component'} "${props.id}" could not be shown: ${message}`
+    tell({ type: 'failed', surface: props.surface, id: props.id, message })
     if (renderErrorListeners.size)
       renderErrorListeners.forEach((l) => l({ id: props.id, component: type.value, message }))
     else console.warn(`[vael-agent] ${failed.value}`)
@@ -134,7 +163,7 @@ export function useNode(props: NodeProps) {
 
   // A list in a named group joins that group's handle, so items drag between its lists.
   const groupOf = () => {
-    const spec = type.value ? shapes()[type.value]?.group : undefined
+    const spec = type.value ? props.surface.kit.shape(type.value)?.group : undefined
     const name = spec && snap.value[spec.prop]
     return spec && typeof name === 'string' ? { ...spec, name } : null
   }
@@ -183,11 +212,11 @@ export function useNode(props: NodeProps) {
   }
   /** Where a per-item template reads: the row the slot hands over, or the slot's own values. */
   const itemPath = (scope: Record<string, unknown> | undefined) => {
-    const root = props.surface.data.get('/')
-    const item = Object.values(scope ?? {}).find(
-      (x) => x && typeof x === 'object' && pathOf(root, x),
-    )
-    return item ? pathOf(root, item as object)! : scopePath(scope ?? {})
+    for (const x of Object.values(scope ?? {})) {
+      const path = x && typeof x === 'object' ? rowPath(props.surface.data, x) : null
+      if (path) return path
+    }
+    return scopePath(scope ?? {})
   }
   const child = (r: string | ChildRef, base: string): Child =>
     typeof r === 'string'
@@ -198,14 +227,38 @@ export function useNode(props: NodeProps) {
       child(r as string | ChildRef, props.basePath),
     )
 
+  const holds = computed(() => {
+    const c = component.value
+    const kids = c?.props.children
+    return pathsIn([
+      c && HOLDS[c.type] ? c.props[HOLDS[c.type]!] : null,
+      Array.isArray(kids) ? null : kids,
+    ]).map((path) => props.surface.path(path, props.basePath))
+  })
+
+  // What it was first drawn with. The loaded component takes its lazy wrapper's place in the
+  // registry: switching to it here would draw this one from scratch, its scroll and focus gone.
+  let drawn: { name: string; impl: Component } | undefined
   const view = computed<NodeView>(() => {
     const name = type.value
     if (!name) return { kind: 'pending' }
     if (failed.value) return { kind: 'failed', message: failed.value }
-    const impl = registry.components[name]
-    if (!impl) return { kind: 'none' }
-    const shape = shapes()[name]!
-    const slotsSpec = registry.slots[name] ?? {}
+    const wait = props.surface.waitsFor(holds.value)
+    if (wait?.state === 'failed')
+      return {
+        kind: 'failed',
+        message: 'This could not be loaded.',
+        retry: () => props.surface.reload(wait.path),
+        button: props.surface.kit.component('Button'),
+      }
+    // A table draws its own placeholder rows, and a figure its dash.
+    if (wait && name !== 'DataTable' && name !== 'Stat') return { kind: 'pending' }
+    const known = props.surface.kit.component(name)
+    if (!known) return { kind: 'none' }
+    if (drawn?.name !== name) drawn = { name, impl: known }
+    const { impl } = drawn
+    const shape = props.surface.kit.shape(name)!
+    const slotsSpec = props.surface.kit.slots(name)
     const p: Record<string, unknown> = {}
     const slots: SlotView[] = []
     const s = snap.value
@@ -233,6 +286,12 @@ export function useNode(props: NodeProps) {
         continue
       }
       p[k] = v
+    }
+    if (wait && name === 'DataTable') p.loading = true
+    // A long table draws only the rows in sight, and scrolls on its own.
+    if (name === 'DataTable' && !p.rows && !p.scrollHeight && (p.data as [])?.length > 100) {
+      p.scrollHeight = 'var(--a2-table-height, min(36rem, 70vh))'
+      p.virtualize = true
     }
     // An empty table says so; a blank box reads as broken.
     if (name === 'DataTable' && !s.empty) slots.push({ name: 'empty', own: 'empty' })
@@ -281,7 +340,7 @@ export function useNode(props: NodeProps) {
     }
     // A label bound to an empty value (a booking with no package): no empty chip.
     if (
-      registry.textSlot.has(name) &&
+      props.surface.kit.textSlot(name) &&
       'text' in s &&
       (p.text == null || p.text === '') &&
       !slots.length &&
@@ -290,7 +349,7 @@ export function useNode(props: NodeProps) {
       !p.dot
     )
       return { kind: 'none' }
-    if (registry.textSlot.has(name) && p.text != null) {
+    if (props.surface.kit.textSlot(name) && p.text != null) {
       // A code bound straight to a label reads as words, as in a table.
       const raw = String(p.text)
       const text = name === 'Tag' && isCode(raw) ? words(raw) : raw

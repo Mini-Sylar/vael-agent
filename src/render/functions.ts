@@ -195,7 +195,9 @@ export const BASIC_FUNCTIONS: Record<string, (args: any) => unknown> = {
   }),
   length: (a) => ({ valid: !outside([...String(a.value ?? '')].length, a) }),
   numeric: (a) => ({ valid: !outside(Number(a.value), a) }),
-  email: (a) => ({ valid: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(a.value ?? '')) }),
+  email: (a) => ({
+    valid: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(a.value ?? '').slice(0, 321)),
+  }),
   openUrl(a) {
     const url = new URL(String(a.url), location.href)
     if (/^(https?|mailto|tel):$/.test(url.protocol))

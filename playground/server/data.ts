@@ -138,7 +138,7 @@ const messages: Row[] = Array.from({ length: 60 }, (_, i) => {
 
 const notifications: Row = { digest: true, mentions: true, weekly: false }
 
-const SOURCES: Record<string, Source> = {
+export const SOURCES: Record<string, Source> = {
   bookings: {
     doc: "A venue's bookings, one row per booking. end is its last day, included.",
     fields: {
@@ -206,8 +206,6 @@ const SOURCES: Record<string, Source> = {
     rows: [notifications],
   },
 }
-
-export const SOURCE_NAMES = Object.keys(SOURCES)
 
 /** What the model may know: names, fields, counts, and the values of short lists (for filters). Never rows. */
 export const describeSources = () => describeData(SOURCES)

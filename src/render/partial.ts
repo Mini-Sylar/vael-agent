@@ -25,7 +25,8 @@ export function parsePartial(text: string): { value: unknown; done: boolean } {
     return { value: JSON.parse(text), done: true }
   } catch {}
   // Trim from the end until what's left closes into valid JSON: a dangling comma, key or number.
-  for (let end = text.length; end > 0; end--) {
+  // What's half-written is short; text broken further back than that isn't a cut, and looking would freeze the page.
+  for (let end = text.length; end > Math.max(0, text.length - 300); end--) {
     const c = text[end - 1]
     if (c === ' ' || c === '\n' || c === '\t' || c === '\r') continue
     try {

@@ -3,10 +3,11 @@
 import { createApp, h } from 'vue'
 import 'vael-ui/style.css'
 import { catalogDocument } from '../src/catalog'
+import { SCREEN_COMPONENTS } from './screen-components'
 import '../src/vue'
 import A2uiNode from '../src/vue/A2uiNode.vue'
 import { onRenderError } from '../src/render/useNode'
-import { preload } from '../src/render/catalog'
+import { kitOf, preload } from '../src/render/catalog'
 import { Surface } from '../src/render/surface'
 
 type Schema = { $ref?: string; enum?: string[]; type?: string; anyOf?: unknown[] }
@@ -39,7 +40,8 @@ const report: Record<string, { errors: string[]; warnings: string[]; drew: boole
 let current: { errors: string[] } | null = null
 onRenderError((e) => current?.errors.push(e.message.slice(0, 200)))
 const root = document.getElementById('app')!
-const components = catalogDocument().components as Record<
+const kit = kitOf(SCREEN_COMPONENTS)
+const components = catalogDocument(SCREEN_COMPONENTS).components as Record<
   string,
   { properties: Record<string, Schema>; required?: string[] }
 >
@@ -64,7 +66,7 @@ function run(key: string, name: string, parent?: { name: string; slot: string })
         { id: 'part', component: name, ...props },
       ]
     : [{ id: 'root', component: name, ...props }]
-  const surface = new Surface(`s-${key}`, () => {})
+  const surface = new Surface(`s-${key}`, () => {}, { kit })
   surface.data.set('/rows', ROWS)
   for (const c of [
     ...tree,

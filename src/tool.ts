@@ -13,6 +13,11 @@ export const renderTool = {
         type: 'string',
         description: 'Lowercase, hyphenated. Reuse it to change the screen already shown.',
       },
+      update: {
+        type: 'boolean',
+        description:
+          'true to change the screen with this surfaceId: send only what is different. Leave it out for a new or very different screen.',
+      },
       data: {
         type: 'object',
         description:
@@ -29,7 +34,7 @@ export const renderTool = {
             where: {
               type: 'object',
               description:
-                'field → value, or → {"@path": "/filters/x"} to follow a control. Null or "" means no filter.',
+                'field → value, or → {"@path": "/filters/x"} to follow a control. Null or "" means no filter; [null] finds rows where it is empty.',
             },
             groupBy: { anyOf: [{ type: 'string' }, { type: 'array', items: { type: 'string' } }] },
             measures: {
@@ -60,10 +65,11 @@ export const renderTool = {
       // Written last, so data loads while the screen streams in.
       components: {
         type: 'array',
-        description: "A2UI 1.0 components, a flat list. The root component has id 'root'.",
+        description:
+          "A2UI 1.0 components, a flat list. The root component has id 'root'. In an update: only new ones, and changed ones with their id and the props that change.",
         items: { type: 'object' },
       },
     },
-    required: ['surfaceId', 'components'],
+    required: ['surfaceId'],
   },
 } as const

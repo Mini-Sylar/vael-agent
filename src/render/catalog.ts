@@ -1,7 +1,7 @@
 // For each catalog name, the Vue component that draws it and which props fill which slots. Nothing here knows a vael-ui component by name.
 import type { Component } from 'vue'
 import vaelUi from '../generated/vael-catalog.page.json'
-import { appComponents } from '../app'
+import { NONE, type OwnEntries } from '../app'
 import { shapeOf, type Shape } from './shape'
 
 const kebab = (s: string) => s.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)
@@ -39,39 +39,58 @@ const LAYOUT: Record<string, Shape> = {
   Image: { value: ['url', 'description', 'fit', 'variant', 'weight'] },
 }
 const known: Record<string, Shape> = {}
+/** What a shape's slots are, and whether its `text` fills the default one. */
+function slotsOf(shape: Shape) {
+  const slots: Record<string, SlotSpec> = {}
+  for (const prop of [...(shape.child ?? []), ...(shape.children ?? [])])
+    if (!(shape.opens && prop === 'trigger'))
+      slots[prop] = { slot: slotName(prop), perItem: prop.endsWith('Template') }
+  return slots
+}
+const takesText = (shape: Shape, slots: Record<string, SlotSpec>) =>
+  !!slots.children && shape.value.includes('text')
 function add(entries: Record<string, Shape>) {
   Object.assign(known, entries)
   for (const [name, shape] of Object.entries(entries)) {
-    const slots: Record<string, SlotSpec> = (registry.slots[name] = {})
-    for (const prop of [...(shape.child ?? []), ...(shape.children ?? [])])
-      if (!(shape.opens && prop === 'trigger'))
-        slots[prop] = { slot: slotName(prop), perItem: prop.endsWith('Template') }
-    if (slots.children && shape.value.includes('text')) registry.textSlot.add(name)
+    const slots = (registry.slots[name] = slotsOf(shape))
+    if (takesText(shape, slots)) registry.textSlot.add(name)
   }
 }
 add(LAYOUT)
 add(vaelUi as Record<string, Shape>)
 
-let version = 0
-/** Every component a screen can use, by name: vael-ui's, vael-agent's and the app's. */
-export function shapes(): Readonly<Record<string, Shape>> {
-  const app = appComponents()
-  if (app.version !== version) {
-    version = app.version
-    add(Object.fromEntries(Object.entries(app.entries).map(([k, e]) => [k, shapeOf(e)])))
-  }
-  return known
+/** Everything one screen can draw: vael-ui's components, vael-agent's, and this app's own. */
+export interface Kit {
+  shape(name: string): Shape | undefined
+  /** The app's own, not vael-ui's or vael-agent's. */
+  own(name: string): boolean
+  component(name: string): Component | undefined
+  slots(name: string): Record<string, SlotSpec>
+  /** Its `text` prop fills the default slot. */
+  textSlot(name: string): boolean
 }
-
-/** The app's Vue components for its catalog entries (see defineComponents). */
-export function useAppComponents(components: Record<string, Component>) {
-  const { entries } = appComponents()
+/** @param components The app's Vue components, under the names in its catalog. */
+export function kitOf(own: OwnEntries = NONE, components: Record<string, Component> = {}): Kit {
   for (const name of Object.keys(components))
-    if (!(name in entries))
+    if (!Object.hasOwn(own, name))
       throw new Error(
-        `vael-agent: ${name} has no defineComponents entry, so the model can't use it.`,
+        `vael-agent: ${name} is not in defineCatalog's components, so the model can't use it.`,
       )
-  Object.assign(registry.components, components)
+  const mine = new Map(
+    Object.entries(own).map(([name, entry]) => {
+      const shape = shapeOf(entry)
+      const slots = slotsOf(shape)
+      return [name, { shape, slots, text: takesText(shape, slots) }]
+    }),
+  )
+  return {
+    own: (name) => mine.has(name),
+    shape: (name) =>
+      mine.get(name)?.shape ?? (Object.hasOwn(known, name) ? known[name] : undefined),
+    component: (name) => (mine.has(name) ? components[name] : registry.components[name]),
+    slots: (name) => mine.get(name)?.slots ?? registry.slots[name] ?? {},
+    textSlot: (name) => mine.get(name)?.text ?? registry.textSlot.has(name),
+  }
 }
 
 // vael-ui's composables the screens call by name (useSortableGroup), from the build in use.
@@ -115,6 +134,7 @@ const DRAWS: Record<string, string[]> = {
   Agenda: ['Tag', 'Avatar'],
   Activity: ['Tag', 'Avatar'],
   Compare: ['Tag', 'Avatar'],
+  Ranking: ['Avatar'],
   DataTable: ['Tag'],
 }
 /** Starts downloading the vael-ui components a screen names, before it renders them. */

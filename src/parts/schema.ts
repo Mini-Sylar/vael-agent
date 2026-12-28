@@ -176,7 +176,7 @@ export const PART_COMPONENTS: Record<string, ReturnType<typeof part>> = {
     ['items', 'title'],
   ),
   Compare: part(
-    'Two to four items side by side: plans, people, months, regions. What differs comes first, with numbers as bars; what is the same is said once across the columns. Items are rows of a query, grouped ones too.',
+    'Two to four items side by side: plans, people, months, regions. What differs comes first, with numbers as bars; what is the same comes after. Items are rows of a query, grouped ones too.',
     {
       items: value('The two to four rows, one column each, e.g. {"@path": "/byRegion"}.'),
       title: names('What names each column, e.g. "region".'),
@@ -196,6 +196,20 @@ export const PART_COMPONENTS: Record<string, ReturnType<typeof part>> = {
     },
     ['items', 'title', 'fields'],
   ),
+  Ranking: part(
+    'Who or what has the most: a ranked list with a bar, the exact figure and, for people, a face. Workload per person, busiest projects, top regions. split divides each bar, e.g. how much of it is late. It adds up, sorts and folds by itself.',
+    {
+      items: value('One grouped query, e.g. {"@path": "/byHost"}.'),
+      title: names('What is ranked, e.g. "host".'),
+      value: names('The figure, e.g. "count".'),
+      split: names('A second groupBy field that divides each bar, e.g. "status".'),
+      none: str('What to call rows with no title, e.g. "Unassigned".'),
+      format: oneOf(['number', 'currency', 'percent'], 'How the figure is written.'),
+      currency: str('ISO code when format is currency.'),
+      onSelect: action('Runs when a row is clicked; /event is the row.'),
+    },
+    ['items', 'title', 'value'],
+  ),
   Chart: part(
     'A chart from one list, with its own axes, legend, tooltip and keyboard: bars, lines, areas, a pie or a donut. Use it for every chart; a Canvas is for views no chart covers (Gantt, heatmap, schedule).',
     {
@@ -212,14 +226,16 @@ export const PART_COMPONENTS: Record<string, ReturnType<typeof part>> = {
       ),
       names: value('Series names for the legend and tooltip, by field: {"created": "Created"}.'),
       stacked: bool('Stacks the series (bar, area) when their total matters.'),
-      horizontal: bool('Bars across, for a ranking by name.'),
+      horizontal: bool(
+        'Bars across. Leave it out: bars turn by themselves when their names need the room.',
+      ),
       format: oneOf(['number', 'currency', 'percent'], 'How values are written.'),
       currency: str('ISO code when format is currency.'),
       referenceLines: value(
         'Dashed lines at values that matter, named at their end: [{"y": 40, "label": "Target"}].',
       ),
       label: str('What it shows, for screen readers, e.g. "Bookings made per week".'),
-      height: num('Height in pixels. Default 240.'),
+      height: num('Height in pixels. Leave it out: 240, or taller for bars across.'),
     },
     ['type', 'data', 'x', 'y', 'label'],
   ),

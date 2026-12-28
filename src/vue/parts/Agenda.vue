@@ -3,7 +3,7 @@
   <ol v-else v-hover-indicator="{ itemSelector: 'button.a2-item' }" class="a2-agenda">
     <template v-for="d in days" :key="d.key">
       <li v-if="d.free" class="a2-agenda-free" :style="{ blockSize: `${freeHeight(d.free)}px` }">
-        <span>{{ daysText(d.free) }}</span>
+        <span>{{ daysSpan(d.freeFrom, d.freeFrom + d.free - 1) }}</span>
       </li>
       <li :class="['a2-agenda-day', d.today && 'is-today', d.past && 'is-past']">
         <time v-if="d.day != null" class="a2-agenda-date" :datetime="isoDay(d.day)">
@@ -22,9 +22,14 @@
             :description="r.description"
             :on-click="onSelect && (() => onSelect?.(r.item))"
           >
-            <template v-if="r.status || r.person" #trailing>
+            <template v-if="r.status || person" #trailing>
               <CellValue v-if="r.status" :value="r.status" />
-              <component :is="Avatar" v-if="r.person" :name="r.person" size="sm" />
+              <span v-if="person" class="a2-agenda-person">
+                <template v-if="r.person">
+                  <component :is="Avatar" :name="r.person" size="sm" />
+                  <span class="a2-agenda-name" aria-hidden="true">{{ r.person }}</span>
+                </template>
+              </span>
             </template>
           </ListItem>
         </div>
@@ -39,7 +44,7 @@
 import { computed } from 'vue'
 import { vHoverIndicator } from 'vael-ui'
 import { registry } from '../../render/catalog'
-import { daysText, dayText, isoDay } from '../../render/value'
+import { daysSpan, dayText, isoDay } from '../../render/value'
 import { agendaDays, freeHeight, itemsOf } from '../../render/views'
 import CellValue from './CellValue.vue'
 import ListItem from './ListItem.vue'

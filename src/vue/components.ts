@@ -23,6 +23,7 @@ import Record from './parts/Record.vue'
 import Agenda from './parts/Agenda.vue'
 import Activity from './parts/Activity.vue'
 import Compare from './parts/Compare.vue'
+import Ranking from './parts/Ranking.vue'
 
 export const LOCAL: Record<string, Component> = {
   Row,
@@ -49,4 +50,5 @@ export const LOCAL: Record<string, Component> = {
   Agenda,
   Activity,
   Compare,
+  Ranking,
 }
