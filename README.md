@@ -25,6 +25,7 @@ export const catalog = defineCatalog({
     bookings: {
       description: 'One row per stay.',
       fields: {
+        id: 'text',
         guest: 'text',
         room: ['Garden 1', 'Garden 2', 'Sea view', 'Loft'],
         status: ['pending', 'confirmed'],
@@ -170,11 +171,14 @@ vael-agent adds page parts built from vael-ui: `Page`, `Panes`, `Pane`, `NavList
 ```sh
 pnpm dev                               # playground at http://localhost:5290; .env.local names the key file (OPENAI_KEY_FILE)
 pnpm check                             # renders every component and opens every overlay; needs pnpm dev running
+pnpm check:vapor                       # a changing screen on the Vapor build; needs pnpm dev:vapor running
 pnpm try "a booking calendar" out.png  # one prompt and a screenshot; uses API credits
 pnpm build                             # tsdown: dist/ for VDOM, Vapor and Vapor SSR
 ```
 
 The playground uses OpenAI through TanStack AI. Both are dev dependencies.
+
+A change to the package needs a changeset: `pnpm changeset`. Merging to `main` opens a “Version Packages” PR, and merging that publishes to npm.
 
 ## License
 

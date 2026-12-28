@@ -67,6 +67,9 @@ export function agentApi(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         if (req.method !== 'POST' || !req.url?.startsWith('/api/')) return next()
+        // Another site open in the browser can post to localhost: it must not spend the API key.
+        const site = req.headers['sec-fetch-site']
+        if (site && site !== 'same-origin') return json(res, 403, { error: 'Not allowed' })
         try {
           const body = JSON.parse((await read(req)) || '{}')
           if (req.url === '/api/data') return json(res, 200, { result: runQuery(body) })

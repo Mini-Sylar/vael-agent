@@ -1,6 +1,6 @@
 {
   "name": "vael-agent",
-  "version": "0.0.2",
+  "version": "0.0.1",
   "description": "An AI assistant in your Vue app replies with screens built from vael-ui and your own components.",
   "homepage": "https://github.com/Mini-Sylar/vael-agent#readme",
   "bugs": {
@@ -79,21 +79,29 @@
   },
   "scripts": {
     "dev": "node scripts/gen-vapor.mjs && vite",
+    "dev:vapor": "node scripts/gen-vapor.mjs && vite --config playground/vapor/vite.config.ts",
     "gen": "tsx scripts/gen-catalog.ts",
     "check": "tsx scripts/check-exports.ts && tsx scripts/check-core.ts && node scripts/check-render.mjs && node scripts/check-board.mjs && node scripts/check-parts.mjs && node scripts/check-changes.mjs",
+    "check:vapor": "node scripts/check-changes.mjs http://localhost:5292/changes.html",
     "try": "node scripts/try-prompt.mjs",
     "check:exports": "tsx scripts/check-exports.ts",
     "typecheck": "node scripts/gen-vapor.mjs && vue-tsc --noEmit -p .",
     "prepack": "pnpm build",
     "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "coverage": "node scripts/coverage.mjs",
-    "build": "node scripts/gen-vapor.mjs && tsdown"
+    "build": "node scripts/gen-vapor.mjs && tsdown",
+    "changeset": "changeset",
+    "version-packages": "changeset version",
+    "release": "pnpm build && changeset publish"
   },
   "dependencies": {
     "@a2ui/web_core": "0.17.0",
     "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "^2.0.1",
+    "@changesets/cli": "^3.2.0",
     "@tanstack/ai": "^1.11.0",
     "@tanstack/ai-client": "^1.4.0",
     "@tanstack/ai-openai": "^1.2.1",
@@ -122,5 +130,6 @@
     "@tanstack/charts": {
       "optional": true
     }
-  }
+  },
+  "packageManager": "pnpm@12.25.1"
 }

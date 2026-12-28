@@ -7,3 +7,5 @@ scratch
 !.env.example
 *.tgz
 src/vapor/
+playground/vapor/Changes.vue
+*.log
