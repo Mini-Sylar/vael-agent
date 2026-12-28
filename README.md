@@ -78,7 +78,7 @@ async function save(name: string, values: Record<string, any>) {
 
 `AgentScreen` parses the arguments while they stream, filters and groups your rows for each part of the screen, and reloads them after an action. A misspelled source or action name fails your typecheck.
 
-Importing vael-agent costs almost nothing, and your server can import the same file: the renderer (about 27 KB gzipped) downloads the first time a screen appears, and each vael-ui component when a screen first uses it.
+Importing vael-agent costs almost nothing, and your server can import the same file: the renderer (about 33 KB gzipped) downloads the first time a screen appears, and each vael-ui component when a screen first uses it.
 
 In a Vapor app, import from `vael-agent/vapor`. With the `vapor` resolve condition, as in vael-ui's Vapor setup, `vael-agent` picks the Vapor build on its own.
 
@@ -98,7 +98,7 @@ A field or prop kind is `'text'`, `'number'`, `'boolean'`, `'date'`, `'money'`, 
 
 `pnpm gen` turns vael-ui’s `component-meta.json` into `src/generated/vael-catalog.json`, which the model reads, and a smaller copy for the page. Props become A2UI values, `v-model` props become two-way bindings, events become actions and slots become child lists. Set `VAEL_UI_META` to use another metadata file.
 
-vael-agent adds page parts built from vael-ui: `Page`, `Panes`, `Pane`, `NavList`, `ListItem`, `EmptyState`, `Stat`, `Show`, and `Canvas` with `Bar`, `Label` and `Line` marks for timelines, Gantt charts and heatmaps.
+vael-agent adds page parts built from vael-ui: `Page`, `Panes`, `Pane`, `NavList`, `ListItem`, `EmptyState`, `Stat`, `Show`, four ready-made views (`Record` for one item in full, `Agenda` for what is coming up, `Activity` for what happened, `Compare` for two to four things side by side), and `Canvas` with `Bar`, `Label` and `Line` marks for timelines, Gantt charts and heatmaps.
 
 ## Development
 

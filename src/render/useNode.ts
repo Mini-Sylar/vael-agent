@@ -236,6 +236,12 @@ export function useNode(props: NodeProps) {
     }
     // An empty table says so; a blank box reads as broken.
     if (name === 'DataTable' && !s.empty) slots.push({ name: 'empty', own: 'empty' })
+    // A Record of "/booking/0" with no such row: its list tells "none" from "still loading".
+    if (name === 'Record' && s.item == null) {
+      const path = (component.value?.props.item as { '@path'?: string } | undefined)?.['@path']
+      const list = path?.endsWith('/0') && props.surface.data.read(path.slice(0, -2))
+      if (Array.isArray(list)) p.item = list
+    }
     if (name === 'TableColumn' && s.field) {
       // Numbers line up on their last digit, header included.
       const digits = columnDigits(rows?.(), s.field)

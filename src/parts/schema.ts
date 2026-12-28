@@ -2,6 +2,30 @@
 // (Canvas and its marks) for views no component covers. Same JSON form as the generated entries.
 import { action, bool, ids, num, oneOf, part, ref, str, value } from './props'
 
+/** A list of small objects, or a binding to one; the prompt shows it as [{field,label}]. */
+const listOf = (description: string, item: Record<string, object>, required: string[]) => ({
+  anyOf: [
+    ref('DataBinding', 'Bound list.'),
+    { type: 'array', items: { type: 'object', properties: item, required } },
+  ],
+  description,
+  'x-item': Object.keys(item),
+})
+const FORMATS = ['number', 'currency', 'percent', 'person', 'text']
+const field = {
+  field: { type: 'string', description: 'The field of the item.' },
+  label: { type: 'string', description: 'Its name on screen.' },
+  format: {
+    type: 'string',
+    enum: FORMATS,
+    description:
+      'Only for money, a share, a person’s name or plain text; dates, statuses and numbers are read by themselves.',
+  },
+  currency: { type: 'string', description: 'ISO code when format is currency.' },
+}
+// The ready-made views name fields as plain text, the way Chart's x and y do.
+const names = (d: string) => ({ type: 'string', description: `${d} A field name, not a binding.` })
+
 const TONES = ['neutral', 'primary', 'success', 'warning', 'danger', 'info']
 
 export const PART_COMPONENTS: Record<string, ReturnType<typeof part>> = {
@@ -88,8 +112,89 @@ export const PART_COMPONENTS: Record<string, ReturnType<typeof part>> = {
       format: oneOf(['number', 'currency', 'percent'], 'How the figure is written.'),
       currency: str('ISO code when format is currency.'),
       delta: num('Change since last period, as a fraction (0.12 = +12%).'),
+      trend: value('A small line beside the figure: a grouped list, e.g. {"@path": "/byMonth"}.'),
+      y: { type: 'string', description: 'The field of trend with the value, e.g. "revenue".' },
     },
     ['label', 'value'],
+  ),
+  Record: part(
+    'One item in full: its title and status, its dates as a line with today on it, figures large, people with a face, dates with how far off they are, long text as a paragraph. Use it whenever the screen is about one thing.',
+    {
+      item: value(
+        'Its query\'s path, {"@path": "/booking"}: the first row is shown, and it says so when there is none.',
+      ),
+      title: names('The heading, e.g. "title".'),
+      description: names('The line under it, e.g. "space".'),
+      status: names('Its status, shown as a Tag beside the title.'),
+      start: names('When it starts.'),
+      end: names('When it ends, or is due.'),
+      fields: listOf('What else to show, in order. Leave it out to show every field.', field, [
+        'field',
+      ]),
+      children: ids('More under the facts, e.g. a related list.'),
+    },
+    ['item', 'title'],
+  ),
+  Agenda: part(
+    'Dated items by day, soonest first: what is coming up, this week, my schedule, due dates. The rail is a scale: free days take up room and today is marked. It sorts and groups by itself; one query, no template.',
+    {
+      items: value('The list, e.g. {"@path": "/upcoming"}.'),
+      date: names('The day (or time) each one is on, e.g. "start" or "due".'),
+      end: names('Its last day or end time.'),
+      title: names('The main line.'),
+      description: names('The line under it: where it belongs.'),
+      status: names('Shown as a Tag.'),
+      person: names('Whose it is, shown as a face.'),
+      onSelect: action('Runs when an item is clicked; /event is the item.'),
+    },
+    ['items', 'date', 'title'],
+  ),
+  Activity: part(
+    'What happened, newest first: what changed this week, what got done, the history of something. Reads it from the dates items already have (events), or from a log (date, kind). Folds runs of the same thing, counts each kind and shows the busy days.',
+    {
+      items: value('The list, e.g. {"@path": "/recent"}.'),
+      events: {
+        ...listOf(
+          'What each date field means: [{"date": "created", "label": "Created"}, {"date": "completed", "label": "Done"}].',
+          {
+            date: { type: 'string', description: 'A date field of the item.' },
+            label: { type: 'string', description: 'What happened then, in a word or two.' },
+            tone: { type: 'string', enum: ['info', 'success', 'warning', 'danger', 'muted'] },
+            person: { type: 'string', description: 'The field with who did it.' },
+          },
+          ['date', 'label'],
+        ),
+      },
+      date: names('For a log: when it happened.'),
+      kind: names('For a log: what happened.'),
+      title: names('What it happened to.'),
+      person: names('Who did it.'),
+      before: names('For a log: the old value.'),
+      after: names('For a log: the new value.'),
+      onSelect: action('Runs when an item is clicked; /event is the item.'),
+    },
+    ['items', 'title'],
+  ),
+  Compare: part(
+    'Two to four items side by side: plans, people, months, regions. What differs comes first, with numbers as bars; what is the same is said once across the columns. Items are rows of a query, grouped ones too.',
+    {
+      items: value('The two to four rows, one column each, e.g. {"@path": "/byRegion"}.'),
+      title: names('What names each column, e.g. "region".'),
+      description: names('The line under each name.'),
+      fields: listOf(
+        'What to compare, most telling first.',
+        {
+          ...field,
+          better: {
+            type: 'string',
+            enum: ['higher', 'lower'],
+            description: 'Marks the best value, when one side is plainly better.',
+          },
+        },
+        ['field'],
+      ),
+    },
+    ['items', 'title', 'fields'],
   ),
   Chart: part(
     'A chart from one list, with its own axes, legend, tooltip and keyboard: bars, lines, areas, a pie or a donut. Use it for every chart; a Canvas is for views no chart covers (Gantt, heatmap, schedule).',

@@ -109,9 +109,18 @@ export function useLibrary(
   Object.assign(registry.components, local)
 }
 
+// vael-ui's components that vael-agent's own parts draw with, so they arrive with the screen.
+const DRAWS: Record<string, string[]> = {
+  Record: ['Tag', 'Avatar'],
+  Agenda: ['Tag', 'Avatar'],
+  Activity: ['Tag', 'Avatar'],
+  Compare: ['Tag', 'Avatar'],
+  DataTable: ['Tag'],
+}
 /** Starts downloading the vael-ui components a screen names, before it renders them. */
 export function preload(names: Iterable<string>) {
+  const all = new Set([...names].flatMap((name) => [name, ...(DRAWS[name] ?? [])]))
   return Promise.all(
-    [...names].filter((name) => name in loads).map((name) => load(name).catch(() => {})),
+    [...all].filter((name) => name in loads).map((name) => load(name).catch(() => {})),
   )
 }

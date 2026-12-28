@@ -154,6 +154,25 @@ export function tasteErrors(
         `Bar "${c.id}" is editable but has no onChange, so a drag is never saved. Add onChange with the app's action.`,
       )
 
+  // The ready-made views read fields by name; a binding there is a value, so every row shows the same.
+  const NAMED = /^(date|end|start|title|description|status|person|kind|before|after)$/
+  for (const c of list)
+    if (/^(Record|Agenda|Activity|Compare)$/.test(c.component)) {
+      for (const [k, v] of Object.entries(c))
+        if (NAMED.test(k) && v != null && typeof v !== 'string')
+          errors.push(
+            `${c.component} "${c.id}".${k} names a field of each item, as plain text: "${k}": "${k === 'person' ? 'host' : k}", not a binding.`,
+          )
+      if (c.component === 'Activity' && !c.date && !(Array.isArray(c.events) && c.events.length))
+        errors.push(
+          `Activity "${c.id}" doesn't say when things happened. Give events, one per date field: [{"date": "created", "label": "Created"}].`,
+        )
+      if (list.some((k) => (k.children as any)?.componentId === c.id))
+        errors.push(
+          `${c.component} "${c.id}" is a template, so it draws once per item. It reads the whole list itself: list it as a plain child with ${c.component === 'Record' ? 'item' : 'items'} bound to the query's path.`,
+        )
+    }
+
   // A query without measures (or with groupBy) is a list of rows: a field is read from a row.
   const lists = (queries as { path?: string; measures?: unknown[]; groupBy?: unknown }[])
     .filter((q) => typeof q?.path === 'string' && (q.groupBy || !q.measures?.length))

@@ -21,6 +21,16 @@
   .a2-row > .a2-weighted {
     flex-basis: 100% !important;
   }
+  /* Figures are short: two to a line, so a row of them isn't a screenful. */
+  .a2-row > .a2-weighted:has(.a2-stat) {
+    flex-basis: calc(50% - 6px) !important;
+  }
+  .a2-pulse {
+    justify-content: flex-start;
+  }
+  .a2-weighted .a2-stat-trend {
+    display: none;
+  }
 }
 .a2-column > * {
   min-height: 0;
@@ -325,6 +335,31 @@ button.a2-item:focus-visible {
   font-weight: 600;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+}
+.a2-stat-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.a2-stat-trend {
+  flex: 1;
+  block-size: 28px;
+  min-inline-size: 0;
+  max-inline-size: 140px;
+  margin-inline-start: auto;
+  overflow: visible;
+}
+.a2-stat-trend polyline {
+  fill: none;
+  stroke: var(--ui-primary);
+  stroke-width: 1.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.a2-stat-trend polygon {
+  fill: var(--ui-primary);
+  opacity: 0.08;
 }
 .a2-stat-delta {
   margin: 0;
@@ -736,4 +771,541 @@ button.a2-item:focus-visible {
   margin: 0;
   color: var(--ui-text-muted);
   font-size: 0.875rem;
+}
+
+/* The ready-made views. They sit on the page itself, or in a Card on a dashboard. */
+.a2-page:has(
+  > .a2-page-body > :is(.a2-record, .a2-agenda, .a2-activity, .a2-compare, .a2-none):only-child
+) {
+  box-sizing: border-box;
+  inline-size: 100%;
+  max-inline-size: 760px;
+  margin-inline: auto;
+}
+.a2-none {
+  margin: 0;
+  padding: 24px 0;
+  color: var(--ui-text-muted);
+  text-align: center;
+}
+.a2-person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.a2-person > .ui-avatar {
+  block-size: 22px;
+  inline-size: 22px;
+  font-size: 9px;
+}
+[data-tone] {
+  --a2-tone: var(--ui-text-muted);
+}
+[data-tone='info'] {
+  --a2-tone: var(--ui-info, var(--ui-primary));
+}
+[data-tone='success'] {
+  --a2-tone: var(--ui-success);
+}
+[data-tone='warning'] {
+  --a2-tone: var(--ui-warning);
+}
+[data-tone='danger'] {
+  --a2-tone: var(--ui-danger);
+}
+
+/* Record */
+.a2-record {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.a2-record-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.a2-record-head > .ui-tag {
+  flex-shrink: 0;
+  margin-block-start: 5px;
+}
+.a2-record-heading {
+  min-inline-size: 0;
+}
+.a2-record-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.a2-record-description {
+  margin: 4px 0 0;
+  color: var(--ui-text-muted);
+}
+.a2-span-ends {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+.a2-span-track {
+  position: relative;
+  block-size: 6px;
+  margin-block: 10px 8px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--ui-text) 9%, transparent);
+}
+.a2-span-done {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: 3px;
+  background: var(--ui-primary);
+}
+.a2-span-now {
+  position: absolute;
+  inset-block-start: 50%;
+  inline-size: 14px;
+  block-size: 14px;
+  margin: -7px;
+  border-radius: 50%;
+  background: var(--ui-primary);
+  box-shadow: 0 0 0 3px var(--ui-surface);
+}
+.a2-span-away {
+  margin: 0;
+  color: var(--ui-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.a2-span-away.is-end {
+  text-align: end;
+}
+.a2-record-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 16px 24px;
+}
+.a2-record-facts {
+  display: grid;
+  margin: 0;
+  column-gap: 40px;
+}
+@container (min-width: 600px) {
+  .a2-record-facts:has(> :nth-child(2)) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.a2-record-fact {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-block-size: 40px;
+  padding-block: 6px;
+  border-block-end: 1px solid var(--ui-border);
+}
+.a2-record-fact dt {
+  flex-shrink: 0;
+  max-inline-size: 50%;
+  color: var(--ui-text-muted);
+}
+.a2-record-fact dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 0 8px;
+  min-inline-size: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+.a2-record-away {
+  color: var(--ui-text-muted);
+  font-size: 13px;
+}
+.a2-record-note h3 {
+  margin: 0 0 4px;
+  color: var(--ui-text-muted);
+  font-size: inherit;
+  font-weight: 400;
+}
+.a2-record-note p {
+  max-inline-size: 65ch;
+  margin: 0;
+  line-height: 1.6;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+
+/* Agenda: one rail of days, its length the time between them. */
+.a2-agenda {
+  --a2-rail: 48px;
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a2-agenda-day {
+  display: grid;
+  grid-template-columns: var(--a2-rail) minmax(0, 1fr);
+  gap: 8px;
+  padding-block: 4px;
+}
+.a2-agenda-date {
+  position: sticky;
+  inset-block-start: 4px;
+  display: grid;
+  justify-items: center;
+  align-self: start;
+  padding-block: 5px;
+  color: var(--ui-text-muted);
+  font-size: 11px;
+  line-height: 1.3;
+  text-align: center;
+}
+.a2-agenda-number {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 28px;
+  color: var(--ui-text);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.a2-agenda-day.is-past .a2-agenda-number {
+  color: var(--ui-text-muted);
+  font-weight: 500;
+}
+.a2-agenda-day.is-today .a2-agenda-weekday {
+  color: var(--ui-text);
+  font-weight: 600;
+}
+.a2-agenda-day.is-today .a2-agenda-number {
+  block-size: 32px;
+  border-radius: 50%;
+  background: var(--ui-primary);
+  color: var(--ui-primary-contrast);
+  font-size: 16px;
+}
+.a2-agenda-rows {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-inline-size: 0;
+}
+/* Nothing on today: the line says where now is. */
+.a2-agenda-day.is-today .a2-agenda-rows:empty::before {
+  content: '';
+  border-block-start: 1.5px solid var(--ui-primary);
+}
+.a2-agenda-rows > .a2-item {
+  min-block-size: 52px;
+}
+.a2-agenda-free {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-inline-start: calc(var(--a2-rail) / 2);
+  color: var(--ui-text-muted);
+  font-size: 12px;
+}
+.a2-agenda-free::before {
+  content: '';
+  block-size: 100%;
+  margin-inline-start: -1px;
+  border-inline-start: 2px dotted var(--ui-border-strong, var(--ui-border));
+}
+.a2-agenda-free > span {
+  margin-inline-start: calc(var(--a2-rail) / 2);
+}
+
+/* Activity */
+.a2-activity {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+.a2-activity-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+.a2-activity-kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--ui-text-muted);
+  font-size: 13px;
+}
+.a2-activity-kinds li::before {
+  content: '';
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin-inline-end: 4px;
+  border-radius: 50%;
+  background: var(--a2-tone);
+}
+.a2-activity-count {
+  color: var(--ui-text);
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.a2-pulse {
+  display: flex;
+  flex: 1 1 200px;
+  align-items: flex-end;
+  gap: 2px;
+  block-size: 40px;
+  max-inline-size: 360px;
+  justify-content: flex-end;
+}
+.a2-pulse-bar {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  justify-content: flex-start;
+  gap: 1px;
+  block-size: 100%;
+  min-inline-size: 2px;
+  max-inline-size: 12px;
+  border-block-end: 1px solid var(--ui-border);
+}
+.a2-pulse-bar > span {
+  min-block-size: 2px;
+  border-radius: 1px;
+  background: var(--a2-tone);
+}
+.a2-activity-date {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.a2-activity-date > time {
+  display: block;
+}
+.a2-activity-date > time::first-letter {
+  text-transform: uppercase;
+}
+.a2-activity-runs {
+  position: relative;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.a2-run {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: 10px;
+  padding-block-end: 16px;
+}
+.a2-run:last-child {
+  padding-block-end: 0;
+}
+.a2-run:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  inset-block: 30px 2px;
+  inset-inline-start: 15px;
+  border-inline-start: 1px solid var(--ui-border);
+}
+.a2-run-node {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: start;
+  block-size: 24px;
+}
+.a2-run-dot {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 50%;
+  background: var(--a2-tone);
+}
+/* On a face, the kind is a small badge at its corner. */
+.a2-run-node > .ui-avatar + .a2-run-dot {
+  position: absolute;
+  inset-block-end: -5px;
+  inset-inline-end: 1px;
+  box-shadow: 0 0 0 2px var(--ui-surface);
+}
+.a2-run-line {
+  margin: 0;
+  color: var(--ui-text-muted);
+  line-height: 24px;
+}
+/* One thing: on the same line while it fits. */
+.a2-run-body.is-one {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+}
+.a2-run-body.is-one > .a2-happening {
+  flex: 0 1 auto;
+  inline-size: auto;
+  max-inline-size: calc(100% + 8px);
+  min-block-size: 24px;
+  margin-block: -4px;
+}
+.a2-run-body.is-one > .a2-happening:has(> .a2-happening-time) {
+  flex-grow: 1;
+}
+.a2-run-line > strong {
+  color: var(--ui-text);
+  font-weight: 600;
+}
+.a2-run-count {
+  font-variant-numeric: tabular-nums;
+}
+.a2-run-count::before {
+  content: '× ';
+}
+.a2-happening {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: calc(100% + 8px);
+  min-block-size: 32px;
+  margin: 0 -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--ui-radius, 8px);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+button.a2-happening {
+  cursor: pointer;
+}
+button.a2-happening:focus-visible {
+  outline: 2px solid var(--ui-primary);
+  outline-offset: -2px;
+}
+.a2-happening-title {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.a2-happening-change {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  color: var(--ui-text-muted);
+}
+.a2-happening-time {
+  flex-shrink: 0;
+  margin-inline-start: auto;
+  color: var(--ui-text-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.a2-run-more {
+  margin-inline-start: -8px;
+  color: var(--ui-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.a2-activity-more {
+  align-self: flex-start;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Compare */
+.a2-compare {
+  overflow-x: auto;
+}
+.a2-compare table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.a2-compare :is(th, td) {
+  padding: 0;
+  /* On the last column too: bars only compare in columns of one width. */
+  padding-inline-end: 20px;
+  text-align: start;
+  vertical-align: top;
+}
+.a2-compare thead th {
+  padding-block-end: 16px;
+  font-weight: 400;
+}
+.a2-compare-title {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.a2-compare-description {
+  color: var(--ui-text-muted);
+}
+.a2-compare tbody {
+  border-block-start: 1px solid var(--ui-border);
+}
+.a2-compare tbody th {
+  padding-block: 12px 2px;
+  color: var(--ui-text-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.a2-compare tbody td {
+  padding-block-end: 14px;
+  overflow-wrap: anywhere;
+}
+.a2-compare td > .is-number {
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+}
+.a2-compare .is-best > .is-number {
+  font-weight: 650;
+}
+.a2-compare-bar {
+  display: block;
+  block-size: 4px;
+  margin-block-start: 8px;
+  border-radius: 2px;
+}
+.a2-compare-bar > span {
+  display: block;
+  min-inline-size: 4px;
+  block-size: 100%;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--ui-text) 22%, transparent);
+}
+.a2-compare .is-best .a2-compare-bar > span {
+  background: var(--ui-primary);
+}
+/* The same everywhere: one value, across every column. */
+.a2-compare .is-same td > .is-number {
+  font-size: inherit;
+  font-weight: 400;
+  letter-spacing: normal;
 }

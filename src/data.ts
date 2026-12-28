@@ -101,10 +101,13 @@ export function queryRows(all: readonly Row[], q: Query): unknown {
         out[0] ?? Object.fromEntries(q.measures.map((m) => [m.as, m.op === 'count' ? 0 : null]))
       )
     rows = out as Row[]
-    if (!q.sort?.length && groups.length)
-      rows.sort((a, b) =>
-        String(a[groups[0]!.split(':')[0]!]).localeCompare(String(b[groups[0]!.split(':')[0]!])),
-      )
+    if (!q.sort?.length && groups.length) {
+      const by = groups[0]!.split(':')[0]!
+      // Asked for by name ("A and B"), they keep that order.
+      const asked = (q.where as Record<string, unknown> | undefined)?.[by]
+      const place = (r: Row) => (Array.isArray(asked) ? asked.indexOf(r[by]) : 0)
+      rows.sort((a, b) => place(a) - place(b) || String(a[by]).localeCompare(String(b[by])))
+    }
   }
   for (const s of [...(q.sort ?? [])].reverse())
     rows = [...rows].sort((a, b) => {

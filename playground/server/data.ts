@@ -15,7 +15,9 @@ let seed = 7
 const rand = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
 const pick = <T>(list: readonly T[]) => list[Math.floor(rand() * list.length)]!
 const iso = (d: Date) => d.toISOString().slice(0, 10)
-const daysAgo = (n: number) => new Date(Date.UTC(2026, 11, 5) - n * 86_400_000)
+// The demo data ends today, so "next" and "last week" find something.
+const TODAY = Date.parse(iso(new Date()))
+const daysAgo = (n: number) => new Date(TODAY - n * 86_400_000)
 
 const PEOPLE = [
   'Alex Morgan',
@@ -47,7 +49,9 @@ const bookings: Row[] = Array.from({ length: 140 }, (_, i) => {
     title: pick(EVENTS),
     space: pick(SPACES),
     host: pick(PEOPLE),
-    status: pick(['requested', 'requested', 'confirmed', 'paid', 'done', 'done', 'done']),
+    // What is still ahead isn't done yet.
+    status:
+      start.getTime() < TODAY ? 'done' : pick(['requested', 'requested', 'confirmed', 'paid']),
     package: pick(['basic', 'standard', 'standard', 'premium']),
     booked: iso(booked),
     start: iso(start),
@@ -118,7 +122,7 @@ const SUBJECTS = [
 const messages: Row[] = Array.from({ length: 60 }, (_, i) => {
   const [subject, preview] = pick(SUBJECTS)
   const mailbox = pick(['inbox', 'inbox', 'inbox', 'inbox', 'sent', 'archive', 'drafts'])
-  const received = new Date(Date.UTC(2026, 11, 5, 17) - Math.floor(rand() ** 1.6 * 30 * 864e5))
+  const received = new Date(TODAY + 17 * 36e5 - Math.floor(rand() ** 1.6 * 30 * 864e5))
   return {
     id: `M-${3001 + i}`,
     from: pick(SENDERS),

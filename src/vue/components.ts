@@ -19,6 +19,10 @@ import Label from './parts/Label.vue'
 import Line from './parts/Line.vue'
 import Series from './parts/Series.vue'
 import Chart from './parts/Chart.vue'
+import Record from './parts/Record.vue'
+import Agenda from './parts/Agenda.vue'
+import Activity from './parts/Activity.vue'
+import Compare from './parts/Compare.vue'
 
 export const LOCAL: Record<string, Component> = {
   Row,
@@ -41,4 +45,8 @@ export const LOCAL: Record<string, Component> = {
   Line,
   Series,
   Chart,
+  Record,
+  Agenda,
+  Activity,
+  Compare,
 }

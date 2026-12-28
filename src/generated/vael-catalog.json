@@ -6443,11 +6443,341 @@
         "delta": {
           "$ref": "common_types.json#/$defs/DynamicNumber",
           "description": "Change since last period, as a fraction (0.12 = +12%)."
+        },
+        "trend": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "A small line beside the figure: a grouped list, e.g. {\"@path\": \"/byMonth\"}."
+        },
+        "y": {
+          "type": "string",
+          "description": "The field of trend with the value, e.g. \"revenue\"."
         }
       },
       "required": [
         "label",
         "value"
+      ],
+      "additionalProperties": false
+    },
+    "Record": {
+      "type": "object",
+      "description": "One item in full: its title and status, its dates as a line with today on it, figures large, people with a face, dates with how far off they are, long text as a paragraph. Use it whenever the screen is about one thing.",
+      "properties": {
+        "weight": {
+          "type": "number",
+          "description": "Share of the free space in a Row or Column."
+        },
+        "item": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "Its query's path, {\"@path\": \"/booking\"}: the first row is shown, and it says so when there is none."
+        },
+        "title": {
+          "type": "string",
+          "description": "The heading, e.g. \"title\". A field name, not a binding."
+        },
+        "description": {
+          "type": "string",
+          "description": "The line under it, e.g. \"space\". A field name, not a binding."
+        },
+        "status": {
+          "type": "string",
+          "description": "Its status, shown as a Tag beside the title. A field name, not a binding."
+        },
+        "start": {
+          "type": "string",
+          "description": "When it starts. A field name, not a binding."
+        },
+        "end": {
+          "type": "string",
+          "description": "When it ends, or is due. A field name, not a binding."
+        },
+        "fields": {
+          "anyOf": [
+            {
+              "$ref": "common_types.json#/$defs/DataBinding",
+              "description": "Bound list."
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "description": "The field of the item."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Its name on screen."
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "number",
+                      "currency",
+                      "percent",
+                      "person",
+                      "text"
+                    ],
+                    "description": "Only for money, a share, a person’s name or plain text; dates, statuses and numbers are read by themselves."
+                  },
+                  "currency": {
+                    "type": "string",
+                    "description": "ISO code when format is currency."
+                  }
+                },
+                "required": [
+                  "field"
+                ]
+              }
+            }
+          ],
+          "description": "What else to show, in order. Leave it out to show every field.",
+          "x-item": [
+            "field",
+            "label",
+            "format",
+            "currency"
+          ]
+        },
+        "children": {
+          "$ref": "common_types.json#/$defs/ChildList",
+          "description": "More under the facts, e.g. a related list."
+        }
+      },
+      "required": [
+        "item",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "Agenda": {
+      "type": "object",
+      "description": "Dated items by day, soonest first: what is coming up, this week, my schedule, due dates. The rail is a scale: free days take up room and today is marked. It sorts and groups by itself; one query, no template.",
+      "properties": {
+        "weight": {
+          "type": "number",
+          "description": "Share of the free space in a Row or Column."
+        },
+        "items": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "The list, e.g. {\"@path\": \"/upcoming\"}."
+        },
+        "date": {
+          "type": "string",
+          "description": "The day (or time) each one is on, e.g. \"start\" or \"due\". A field name, not a binding."
+        },
+        "end": {
+          "type": "string",
+          "description": "Its last day or end time. A field name, not a binding."
+        },
+        "title": {
+          "type": "string",
+          "description": "The main line. A field name, not a binding."
+        },
+        "description": {
+          "type": "string",
+          "description": "The line under it: where it belongs. A field name, not a binding."
+        },
+        "status": {
+          "type": "string",
+          "description": "Shown as a Tag. A field name, not a binding."
+        },
+        "person": {
+          "type": "string",
+          "description": "Whose it is, shown as a face. A field name, not a binding."
+        },
+        "onSelect": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Runs when an item is clicked; /event is the item."
+        }
+      },
+      "required": [
+        "items",
+        "date",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "Activity": {
+      "type": "object",
+      "description": "What happened, newest first: what changed this week, what got done, the history of something. Reads it from the dates items already have (events), or from a log (date, kind). Folds runs of the same thing, counts each kind and shows the busy days.",
+      "properties": {
+        "weight": {
+          "type": "number",
+          "description": "Share of the free space in a Row or Column."
+        },
+        "items": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "The list, e.g. {\"@path\": \"/recent\"}."
+        },
+        "events": {
+          "anyOf": [
+            {
+              "$ref": "common_types.json#/$defs/DataBinding",
+              "description": "Bound list."
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string",
+                    "description": "A date field of the item."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "What happened then, in a word or two."
+                  },
+                  "tone": {
+                    "type": "string",
+                    "enum": [
+                      "info",
+                      "success",
+                      "warning",
+                      "danger",
+                      "muted"
+                    ]
+                  },
+                  "person": {
+                    "type": "string",
+                    "description": "The field with who did it."
+                  }
+                },
+                "required": [
+                  "date",
+                  "label"
+                ]
+              }
+            }
+          ],
+          "description": "What each date field means: [{\"date\": \"created\", \"label\": \"Created\"}, {\"date\": \"completed\", \"label\": \"Done\"}].",
+          "x-item": [
+            "date",
+            "label",
+            "tone",
+            "person"
+          ]
+        },
+        "date": {
+          "type": "string",
+          "description": "For a log: when it happened. A field name, not a binding."
+        },
+        "kind": {
+          "type": "string",
+          "description": "For a log: what happened. A field name, not a binding."
+        },
+        "title": {
+          "type": "string",
+          "description": "What it happened to. A field name, not a binding."
+        },
+        "person": {
+          "type": "string",
+          "description": "Who did it. A field name, not a binding."
+        },
+        "before": {
+          "type": "string",
+          "description": "For a log: the old value. A field name, not a binding."
+        },
+        "after": {
+          "type": "string",
+          "description": "For a log: the new value. A field name, not a binding."
+        },
+        "onSelect": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Runs when an item is clicked; /event is the item."
+        }
+      },
+      "required": [
+        "items",
+        "title"
+      ],
+      "additionalProperties": false
+    },
+    "Compare": {
+      "type": "object",
+      "description": "Two to four items side by side: plans, people, months, regions. What differs comes first, with numbers as bars; what is the same is said once across the columns. Items are rows of a query, grouped ones too.",
+      "properties": {
+        "weight": {
+          "type": "number",
+          "description": "Share of the free space in a Row or Column."
+        },
+        "items": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "The two to four rows, one column each, e.g. {\"@path\": \"/byRegion\"}."
+        },
+        "title": {
+          "type": "string",
+          "description": "What names each column, e.g. \"region\". A field name, not a binding."
+        },
+        "description": {
+          "type": "string",
+          "description": "The line under each name. A field name, not a binding."
+        },
+        "fields": {
+          "anyOf": [
+            {
+              "$ref": "common_types.json#/$defs/DataBinding",
+              "description": "Bound list."
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string",
+                    "description": "The field of the item."
+                  },
+                  "label": {
+                    "type": "string",
+                    "description": "Its name on screen."
+                  },
+                  "format": {
+                    "type": "string",
+                    "enum": [
+                      "number",
+                      "currency",
+                      "percent",
+                      "person",
+                      "text"
+                    ],
+                    "description": "Only for money, a share, a person’s name or plain text; dates, statuses and numbers are read by themselves."
+                  },
+                  "currency": {
+                    "type": "string",
+                    "description": "ISO code when format is currency."
+                  },
+                  "better": {
+                    "type": "string",
+                    "enum": [
+                      "higher",
+                      "lower"
+                    ],
+                    "description": "Marks the best value, when one side is plainly better."
+                  }
+                },
+                "required": [
+                  "field"
+                ]
+              }
+            }
+          ],
+          "description": "What to compare, most telling first.",
+          "x-item": [
+            "field",
+            "label",
+            "format",
+            "currency",
+            "better"
+          ]
+        }
+      },
+      "required": [
+        "items",
+        "title",
+        "fields"
       ],
       "additionalProperties": false
     },

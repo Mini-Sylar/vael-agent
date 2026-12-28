@@ -9,5 +9,9 @@
   "A phone-sized inbox of tickets in a scroll area: pull to refresh, swipe a row to reveal Close and Assign, tapping a row opens a bottom sheet with details, and a speed dial to create a ticket or booking.",
   "A venue explorer: a menu list of sections in a sidebar, spaces as a tree in a resizable split with the selected space's bookings on the right, a cascade select to jump to a booking, and a calendar of start dates.",
   "A welcome screen: an animated headline, chips for suggested spaces, a loader and skeletons while data loads, a dock of shortcuts at the bottom, a badge with unread tickets, and a guided tour of the main areas.",
-  "The upcoming bookings table again, but in a compact dark style with square corners and a green accent."
+  "The upcoming bookings table again, but in a compact dark style with square corners and a green accent.",
+  "Show me Alex Morgan's next booking.",
+  "What's coming up in Studio A over the next month?",
+  "Catch me up: what happened with bookings in the last two weeks?",
+  "Compare Studio A and the Loft."
 ]

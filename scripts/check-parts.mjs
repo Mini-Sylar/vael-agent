@@ -172,6 +172,8 @@ if (import.meta.url !== `file://${process.argv[1]}`) {
   page.on('request', (r) => r.url().includes('/api/') && api.push(r.url().split('/api/')[1]))
   const bodies = []
   page.on('request', (r) => r.url().endsWith('/api/action') && bodies.push(r.postData() ?? ''))
+  // An action the app doesn't run goes to the model: never from a check, it costs and it answers.
+  await page.route('**/api/chat', (r) => r.abort())
   await page.goto(process.env.URL ?? 'http://localhost:5290/')
   await page.waitForFunction(() => window.__screen)
   const shots = process.env.SHOTS
@@ -471,6 +473,46 @@ if (import.meta.url !== `file://${process.argv[1]}`) {
     (await page.waitForTimeout(1600),
       await part.screenshot({ path: `${process.env.SHOTS}/chart-part.png` }))
 
+  // Ready-made views: a click runs the action with its item; a long run opens in place.
+  const dayFrom = (n) => {
+    const d = new Date()
+    d.setDate(d.getDate() + n)
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+  const openItem = { event: { name: 'openBooking', context: { id: { '@path': '/event/id' } } } }
+  const viewScreen = (surfaceId, rows, view) =>
+    page.evaluate((c) => window.__screen.apply(c, true), {
+      surfaceId,
+      data: { rows },
+      components: [
+        { id: 'root', component: 'Page', title: surfaceId, children: ['view'] },
+        { id: 'view', title: 'title', ...view },
+      ],
+    })
+  const rowsAt = (n) =>
+    [1, 2, 3, 4, 5].map((i) => ({ id: `v${i}`, title: `Item ${i}`, on: dayFrom(n * i) }))
+  const last = page.locator('.a2-page').last()
+  await viewScreen('agenda', rowsAt(2), {
+    component: 'Agenda',
+    items: { '@path': '/rows' },
+    date: 'on',
+    onSelect: openItem,
+  })
+  await last.getByRole('button', { name: 'Item 2' }).click()
+  await page.waitForTimeout(400)
+  results.agenda =
+    posts.some((b) => b?.includes('"id":"v2"')) && (await last.locator('.is-today').count()) === 1
+  await viewScreen('activity', rowsAt(0), {
+    component: 'Activity',
+    items: { '@path': '/rows' },
+    events: [{ date: 'on', label: 'Booked' }],
+    onSelect: openItem,
+  })
+  await last.getByRole('button', { name: '+2 Booked' }).click()
+  await last.getByRole('button', { name: 'Item 5' }).click()
+  await page.waitForTimeout(400)
+  results.activity = posts.some((b) => b?.includes('"id":"v5"'))
+
   console.log(JSON.stringify(results))
   if (errors.length) console.log(errors.slice(0, 8).join('\n'))
   await browser.close()
@@ -491,6 +533,8 @@ if (import.meta.url !== `file://${process.argv[1]}`) {
     results.dragDays &&
     results.columns &&
     results.series &&
-    results.chart
+    results.chart &&
+    results.agenda &&
+    results.activity
   process.exit(ok ? 0 : 1)
 }

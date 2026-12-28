@@ -41,6 +41,8 @@ const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1300, height: 800 } })
 const api = []
 page.on('request', (r) => r.url().includes('/api/') && api.push(r.url().split('/api/')[1]))
+// An action the app doesn't run goes to the model: never from a check, it costs and it answers.
+await page.route('**/api/chat', (r) => r.abort())
 await page.goto(process.env.URL ?? 'http://localhost:5290/')
 await page.waitForFunction(() => window.__screen)
 await page.evaluate((c) => window.__screen.apply(c, true), call)

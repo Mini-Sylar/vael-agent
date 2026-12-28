@@ -3,7 +3,10 @@ import assert from 'node:assert/strict'
 import { computed } from 'vue'
 import { DataModel } from '../src/render/data-model'
 import { Surface } from '../src/render/surface'
+import { queryRows } from '../src/data'
 import { validateRender } from '../src/validate'
+import { away, dayOf, isoDay, read, today } from '../src/render/value'
+import { activityOf, agendaDays, compareRows, fieldsOf, pick, spanOf } from '../src/render/views'
 
 let count = 0
 const is = (got: unknown, want: unknown, what: string) => {
@@ -103,5 +106,110 @@ is(
   ),
   [],
   'a thread of replies may repeat itself',
+)
+// The ready-made views, from plain rows and field names.
+const on = (n: number) => isoDay(today() + n)
+is([dayOf('2026-03-29') - dayOf('2026-03-28'), away(0), away(1)], [1, 'today', 'tomorrow'], 'days')
+is(
+  [read('in_progress').kind, read(null).text, read('2026-02-31').kind],
+  ['tag', '—', 'date'],
+  'read',
+)
+is(
+  [pick({ a: 1 }, 'a'), pick({ a: 1 }, 'host'), pick({ a: 1 }, 'Two words')],
+  [1, undefined, 'Two words'],
+  'pick',
+)
+is(
+  fieldsOf(undefined, [{ id: 1, spaceId: 2, title: 'x', dueDate: '' }], ['title']).map(
+    (f) => f.label,
+  ),
+  ['Due date'],
+  'no ids, nothing twice',
+)
+const agenda = agendaDays(
+  [
+    { id: 1, on: on(12), t: 'c' },
+    { id: 2, on: on(1), until: on(5), t: 'a' },
+    { id: 3, on: on(2), t: 'b' },
+    { id: 4, on: null, t: 'd' },
+  ],
+  { date: 'on', end: 'until', title: 't' },
+)
+is(
+  agenda.map((d) => [
+    d.day == null ? null : d.day - today(),
+    d.free,
+    d.rows.map((r) => r.title).join(''),
+  ]),
+  [
+    [0, 0, ''],
+    [1, 0, 'a'],
+    [2, 0, 'b'],
+    [12, 6, 'c'],
+    [null, 0, 'd'],
+  ],
+  'agenda: today is there, a day something runs through is not free, undated last',
+)
+is(spanOf(on(-1), on(2))!.done, 0.375, 'a day and a half of four')
+is(spanOf('soon', null), null, 'no dates, no line')
+const log = activityOf(
+  [
+    { id: 1, t: 'a', by: 'x', made: on(-2), done: on(0) },
+    { id: 2, t: 'b', by: 'x', made: on(-2), done: on(3) },
+  ],
+  { title: 't', person: 'by' },
+  [
+    { date: 'made', label: 'Made' },
+    { date: 'done', label: 'Done' },
+  ],
+)
+is(
+  log.days.map((d) => d.runs.map((r) => `${r.label} ${r.tone} ${r.list.length}`)),
+  [['Done success 1'], ['Made muted 2']],
+  'activity: newest first, runs folded, nothing from the future',
+)
+const compared = compareRows(
+  [
+    { a: 1, b: 'x', c: 10 },
+    { a: 1, b: 'y', c: 5 },
+  ],
+  [{ field: 'a' }, { field: 'b' }, { field: 'c', better: 'lower' }],
+)
+is(
+  compared.map((r) => [r.field.field, r.same, r.values.map((v) => v.best)]),
+  [
+    ['b', false, [false, false]],
+    ['c', false, [false, true]],
+    ['a', true, [false, false]],
+  ],
+  'compare: differences first',
+)
+is(
+  queryRows([{ s: 'A' }, { s: 'B' }], {
+    path: '/q',
+    source: 's',
+    where: { s: ['B', 'A'] },
+    groupBy: 's',
+    measures: [{ op: 'count', as: 'n' }],
+  }),
+  [
+    { s: 'B', n: 1 },
+    { s: 'A', n: 1 },
+  ],
+  'groups keep the order they were asked for in',
+)
+is(
+  compareRows([{ n: 32.84 }, { n: 28 }], [{ field: 'n' }])[0]!.values.map((v) => v.text),
+  ['32.8', '28.0'],
+  'compared numbers share their decimals',
+)
+const view = (props: object) => errors({ id: 'a', ...props }).length
+is(view({ component: 'Agenda', items: at('/x'), date: 'on', title: 't' }), 0, 'an agenda')
+is(view({ component: 'Activity', items: at('/x'), title: 't' }), 1, 'activity with no dates')
+is(
+  view({ component: 'Record', item: at('/x/0'), title: at('/x/0/t') }) > 0,
+  true,
+  'a binding for a name',
 )
 console.log(`core: ${count} checks pass`)
